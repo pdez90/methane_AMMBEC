@@ -266,7 +266,7 @@ S("the median fossil fraction ranges from 22 to 31%, including 22% at the adopte
 S("its fossil fraction remains within 32-36% from 5 to 50 ppb", "its fossil fraction remains within 33-37% from 5 to 50 ppb", "S4 13 July")
 S("the estimate for 10 July L1 falls from about 21% to 0% as", "the estimate for 10 July L1 falls from about 22% to 0-2% as", "S4 10 July")
 S("rises from about 21% to 30-33% as its contributing transects drop from five to two or three above 20 ppb",
-  "rises from about 21% with five contributing transects (5 to 15 ppb) to 24% with three at 20 ppb and 31 to 33% with two or three from 25 to 50 ppb", "S4 3 July")
+  "rises from about 21% with five such transects (5 to 15 ppb) to 24% with three at 20 ppb and 31 to 33% with two or three from 25 to 50 ppb", "S4 3 July")
 S("remains between 0.011 and 0.022 mol mol-1 across thresholds of 5-75 ppb", "remains between 0.011 and 0.023 mol mol-1 across thresholds of 5-75 ppb", "S4 basin")
 S("The median falls to 0.006 mol mol−1 only at the highest threshold, 100 ppb, when just four flights remain.",
   "The median falls to 0.002 mol mol−1 only at the highest threshold, 100 ppb, when just six flights remain.", "S4 basin 100")
@@ -437,6 +437,27 @@ S("so that repeats are not counted as independent measurements",
 S("and the York slope is 15% lower", "and the York slope is 15% lower in the basin and 20% lower inside the box", "S2.2 analyzer")
 S("96% of those lie inside the boundary layer (section S1.1)", "96% of those lie inside the boundary layer (main text, section 2.4)", "S3 reference")
 S("Four flights yield consistently low fossil fractions across all background settings:", "Four flights vary least across the background settings:", "S4 sweep wording")
+# ---- fourth review, 4 Dec: tables, definitions and method statements checked against outputs and code ----
+M("we compared each flight’s airborne mixing height (the median of the retrievals inside the analysis box)",
+  "we compared each flight’s airborne mixing height (defined as above)", "2.4 BLH definition")
+M("median 3.0 ppb across the 19 flights with urban transects", "median 3.0 ppb across the 19 flights with at least 50 urban-transect samples", "3.3 scatter flights")
+S("BLH gives the mixing height from the airborne Doppler lidar (median of the in-box retrievals)",
+  "BLH gives the mixing height from the airborne Doppler lidar (median of the in-box retrievals, or of all retrievals along the track for 5 July L2 and 8 July L2, which had fewer than three in the box)", "Table S1 BLH")
+S("Conversely, screens located fully beyond the city, 24 to 42 km away, failed on vertical coverage (one or two levels, or a stack below the mixing height) and often also on width or transport.",
+  "Conversely, every screen located beyond the city (26 to 43 km from the box center) spanned less than 80% of the city width, and all but one also failed on vertical coverage (one or two levels, a lowest transect too high, or a stack below the mixing height). The exception, a four-level stack 32 km west of the box center on 5 July L1, had unsteady wind (constancy 0.34).", "S1.2 beyond-city screens")
+S("local sampling windows within 09:36 to 18:00", "flight times within 09:36 to 18:00 local time", "S3 flight times")
+S("the ground value of 3.35 km removes none of its transects", "the ground value over its urban-transect sampling window, 3.25 km, removes none of its transects", "S3 ground BLH 3 July L2")
+S("its 1.75 km on 13 July L2", "its 1.83 km on 13 July L2", "S3 ground BLH 13 July L2")
+S("The within-transect estimator removes this between-transect term and therefore requires no post hoc truncation at zero.",
+  "The within-transect estimator removes this between-transect term. Its slope is negative only on 3 July L2 (-0.002, set to 0% by Equation 3), where the pooled slope is also negative.", "S3 truncation")
+S("Across the 19 flights with urban transects", "Across the 19 flights with at least 50 urban-transect samples", "S4 scatter flights")
+S("often coincide with the loss of contributing transects as the threshold rises.",
+  "often coincide with the loss of transects as the threshold rises (counted here as transects with at least one sample above the threshold; a transect needs ten to enter the fit).", "S4 transect count definition")
+S("the median number of contributing transects falls from 5.5 to 2", "the median number of such transects falls from 5.5 to 2", "S4 such 1")
+S("retains seven contributing transects from 5 to 20 ppb", "retains seven such transects from 5 to 20 ppb (six of them enter the fit at 20 ppb)", "S4 such 2")
+S("as the number of contributing transects drops from six to three", "as the number of such transects drops from six to three", "S4 such 3")
+S("retains three or fewer contributing transects at that threshold", "has samples above that threshold on three or fewer transects", "S4 such 4")
+
 
 
 # ---- SI tables ----------------------------------------------------------------------------------------------
