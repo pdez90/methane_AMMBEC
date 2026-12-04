@@ -151,21 +151,21 @@ csvchk <- list(
   list("fixed_background_estimators.csv",  function(d) sapply(c("p01flight", "p05urban", "aloft"), function(b) stats::median(d[[paste0("fossil_ratio_", b)]], na.rm = TRUE)), c(44, 39, 40), 0),
   list("fixed_background_estimators.csv",  function(d) sapply(c("p01flight", "p05urban", "aloft"), function(b) stats::median(d[[paste0("fossil_ratio_basin_", b)]], na.rm = TRUE)), c(42, 35, 31.5), 0),
   list("fixed_background_estimators.csv",  function(d) c(sum(d$fossil_ratio_p01flight >= 50), sum(d$dch4_downwind_minus_upwind < 0)), c(2, 7), 0),
-  # the 9 July transect east of the city (script 113; main 4.1, SI S13.2)
+  # the 9 July transect east of the city (script 113; main 4.1, SI S13.2; STILT part rerun 4 Dec 2026 with the fixed seed)
   list("downwind_leg_0709_fits.csv",       function(d) unlist(d[d$level == "low" & grepl("^box", d$band), c("slope_york", "fossil_pct_slope", "ratio_zero_intercept", "fossil_pct_ratio", "r", "r_ch4_co")]), c(0.03812, 37, 0.05195, 51, 0.85, -0.2), 0),
-  list("downwind_leg_0709_stilt.csv",      function(d) round(100 * c(stats::median(d$share_box[d$group == "low_box"]), stats::median(d$share_north[d$group == "low_box"]), stats::median(d$share_box[d$group == "high_box"]))), c(12, 43, 6), 0),
-  list("downwind_leg_0709_stilt.csv",      function(d) round(100 * c(stats::median(d$foot_share_box[d$group == "low_box"]), range(d$foot_share_box[d$group == "low_box"]))), c(27, 3, 52), 0),
+  list("downwind_leg_0709_stilt.csv",      function(d) round(100 * c(stats::median(d$share_box[d$group == "low_box"]), stats::median(d$share_north[d$group == "low_box"]), stats::median(d$share_box[d$group == "high_box"]))), c(9, 34, 6), 0),
+  list("downwind_leg_0709_stilt.csv",      function(d) round(100 * c(stats::median(d$foot_share_box[d$group == "low_box"]), range(d$foot_share_box[d$group == "low_box"]))), c(19, 4, 42), 0),
   list("downwind_leg_0709_fits.csv",       function(d) c(d$fossil_pct_slope[d$level == "low" & grepl("half", d$band)], d$fossil_pct_ratio[d$level == "low" & grepl("^south", d$band)]), c(31, 32, 56), 0),
   # Figure 4 NEI-scaled bar (script 23) and the upwind/downwind transect check (script 119), Dec 2026
   # (values from 4 Dec 2026 on: ethane time-aligned by ETHANE_LAG_S = -1 s, config.R)
   list("source_attribution_nei.csv",       function(d) c(d$E_total_t_hr, d$fossil_pct, d$flight_min_t_hr, d$flight_max_t_hr), c(12.6, 30, 8.7, 18.1), 0),
   list("upwind_downwind_transects.csv",    function(d) c(sum(d$n_upwind > 0), sum(d$n_downwind > 0), sum(d$bl_wind_ms < 4), sum(d$bl_wind_from_deg >= 10 & d$bl_wind_from_deg <= 70)), c(8, 1, 6, 7), 0),
-  # HRRR-STILT (script 64; all 112 receptors rerun 4 Dec 2026, main 4.2-4.3, SI S9)
+  # HRRR-STILT (script 64; all 112 receptors rerun 4 Dec 2026 with a fixed HYSPLIT seed, main 4.2-4.3, SI S9)
   list("stilt_exposure_quantities.csv",    function(d) round(c(100 * d$value[d$quantity %in% c("median f_og_stilt (all legs)", "median f_djbcore_stilt", "median f_og_stilt with basin O&G x2")],
                                                               1000 * d$value[d$quantity %in% c("median predicted slope", "median observed slope", "v2: median predicted slope")])),
-                                                                                                                    c(27, 43, 15, 44, 25, 48), 0),
+                                                                                                                    c(27, 43, 15, 41, 25, 48), 0),
   list("stilt_exposure_summary.csv",       function(d) d$rho[trimws(d$test) %in% c("slope vs f_og_stilt (basin O&G share of predicted dCH4)", "slope vs inventory-predicted slope",
-                                                                                   "slope vs GRA2PES v2.0beta-predicted slope")],     c(-0.16, 0.04, -0.16), 0),
+                                                                                   "slope vs GRA2PES v2.0beta-predicted slope")],     c(-0.21, -0.03, -0.17), 0),
   list("spatial_match_summary.csv",       function(d) d$aircraft_median_ff[1],                           0.365, 0),
   list("spatial_match_summary.csv",       function(d) as.numeric(strsplit(d$aircraft_median_ff_lo_hi[1], " to ")[[1]]), c(0.34, 0.46), 0),
   list("wind_fossil.csv",                 function(d) round(stats::cor(d$pct_from_NE, d$fossil_pct, use = "complete.obs"), 2), P(0.35, 0.45), 0),

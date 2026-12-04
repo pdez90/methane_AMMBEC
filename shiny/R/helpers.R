@@ -51,7 +51,7 @@ REFS <- data.frame(
   key    = c("arc", "daley", "adopted", "psco", "psco2018", "kille", "tzompa", "fried", "ec_lo", "ec_hi", "lean"),
   label  = c("0.0813  production-area ground ratio, AMMBEC 2024 (ARL car)",
              "~0.10  2021 basin mass balance, ethane / O&G methane (Daley et al. 2026)",
-             "0.102  adopted; Gilman et al. (lowest published Front Range value)",
+             "0.102  adopted, Gilman et al. (lowest published Front Range value)",
              "0.110  gas delivered to Denver, Jun-Jul 2024 (PSCo)",
              "0.147  gas delivered to Denver, 2018 (PSCo)",
              "0.161  Kille et al. 2019",

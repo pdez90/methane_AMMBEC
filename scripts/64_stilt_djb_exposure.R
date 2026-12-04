@@ -38,6 +38,9 @@
 # shared those names. A cached file is now used only when its receptor (receptor.txt, or the
 # CONTROL file it was run from) matches; all 112 receptors were rerun with the Linux build.
 #
+# NOTE (4 Dec 2026, later): HYSPLIT now runs with a fixed random seed (KRAND = 2), so a rerun
+# reproduces the particles exactly; the cache key includes KRAND, NUMPAR and the run length.
+#
 # Requirements (all local):
 #   * HYSPLIT >= 5.2 with STILT emulation (hycs_std, xtrct_grid): ~/hysplit/exec
 #     (override METHANE_HYSPLIT_EXEC; boundary files METHANE_HYSPLIT_BDY)
@@ -69,6 +72,10 @@ MIN_ENH <- 20; MIN_PTS_LEG <- 10; MIN_PTS_FLT <- 50          # identical to scri
 N_HOURS <- as.numeric(Sys.getenv("METHANE_STILT_HOURS", "-10"))
 NUMPAR  <- as.integer(Sys.getenv("METHANE_STILT_NUMPAR", "500"))
 N_REC   <- as.integer(Sys.getenv("METHANE_STILT_NREC", "4"))   # receptors per leg
+# HYSPLIT random numbers: 2 = computed in line from a FIXED seed, so a rerun reproduces every particle
+# exactly (STILT's default, 4, draws a new seed each run; two runs of one receptor then differ by ~30% in
+# footprint). Adopted 4 Dec 2026.
+KRAND   <- as.integer(Sys.getenv("METHANE_STILT_KRAND", "2"))
 N_CORES <- as.integer(Sys.getenv("METHANE_STILT_CORES", max(1, parallel::detectCores() - 1)))
 DOMAIN  <- c(ymn = 37.5, xmn = -108.5, ymx = 42.5, xmx = -101.5)   # met subgrid + flux grid
 BASIN_LAT <- 40.05                                                  # as scripts 11/53
@@ -260,7 +267,7 @@ write_setup <- function(file) {   # STILT v2 run_stilt.r defaults (Fasoli et al.
   kv <- list(CAPEMIN = -1, CMASS = 0, CONAGE = 48, CPACK = 1, DELT = 1, DXF = 1, DYF = 1, DZF = 0.01,
     EFILE = "''", FRHMAX = 3, FRHS = 1, FRME = 0.1, FRMR = 0, FRTS = 0.1, FRVS = 0.01, HSCALE = 10800,
     ICHEM = 8, IDSP = 2, INITD = 0, IVMAX = length(VARS), K10M = 1, KAGL = 1, KBLS = 1, KBLT = 5, KDEF = 0,
-    KHINP = 0, KHMAX = 9999, KMIX0 = 150, KMIXD = 3, KMSL = 0, KPUFF = 0, KRAND = 4, KRND = 6, KSPL = 1,
+    KHINP = 0, KHMAX = 9999, KMIX0 = 150, KMIXD = 3, KMSL = 0, KPUFF = 0, KRAND = KRAND, KRND = 6, KSPL = 1,
     KWET = 1, KZMIX = 0, MAXDIM = 1, MAXPAR = NUMPAR, MGMIN = 10, MHRS = 9999, NBPTYP = 1, NCYCL = 0,
     NDUMP = 0, NINIT = 1, NSTR = 0, NTURB = 0, NUMPAR = NUMPAR, NVER = 0, OUTDT = 0, P10F = 1,
     PINBC = "''", PINPF = "''", POUTF = "''", QCYCLE = 0, RHB = 80, RHT = 60, SPLITF = 1, TKERD = 0.18,
@@ -299,14 +306,21 @@ plume_dilution <- function(p, r_zagl, veght = 0.5) {   # STILT calc_plume_diluti
 # belong to an earlier receptor of the same name (a different leg definition). The cache is
 # used only when the receptor written beside it (receptor.txt, or the CONTROL file it was
 # run from) is this receptor's time and position; otherwise the receptor is run again.
-receptor_key <- function(r) paste(format(r$run_time, "%y %m %d %H %M", tz = "UTC"), sprintf("%.5f %.5f %d", r$lati, r$long, as.integer(round(r$zagl))))
-key_of_control <- function(f) {
-  if (!file.exists(f)) return(NA_character_); x <- readLines(f, n = 3, warn = FALSE); if (length(x) < 3) return(NA_character_)
+# The key also carries the run settings (random-number method, particles, hours), so a cached run
+# made with other settings is not reused either.
+run_settings <- function(krand, numpar, hours) sprintf("KRAND=%d NUMPAR=%d HOURS=%g", as.integer(krand), as.integer(numpar), as.numeric(hours))
+receptor_key <- function(r) paste(format(r$run_time, "%y %m %d %H %M", tz = "UTC"), sprintf("%.5f %.5f %d", r$lati, r$long, as.integer(round(r$zagl))),
+                                  run_settings(KRAND, NUMPAR, N_HOURS))
+key_of_rundir <- function(wd) {               # receptor and settings of the CONTROL and SETUP.CFG a run was made from
+  fc <- file.path(wd, "CONTROL"); fs <- file.path(wd, "SETUP.CFG")
+  if (!file.exists(fc) || !file.exists(fs)) return(NA_character_)
+  x <- readLines(fc, n = 4, warn = FALSE); if (length(x) < 4) return(NA_character_)
   pos <- as.numeric(strsplit(trimws(x[3]), "[[:space:]]+")[[1]]); if (length(pos) < 3) return(NA_character_)
-  paste(trimws(x[1]), sprintf("%.5f %.5f %d", pos[1], pos[2], as.integer(round(pos[3]))))
+  su <- readLines(fs, warn = FALSE); g <- function(k) suppressWarnings(as.numeric(sub(".*=\\s*([-0-9.]+).*", "\\1", grep(paste0("^", k, "="), su, value = TRUE)[1])))
+  paste(trimws(x[1]), sprintf("%.5f %.5f %d", pos[1], pos[2], as.integer(round(pos[3]))), run_settings(g("KRAND"), g("NUMPAR"), as.numeric(x[4])))
 }
 cache_matches <- function(r, wd) {
-  k <- if (file.exists(file.path(wd, "receptor.txt"))) readLines(file.path(wd, "receptor.txt"), n = 1, warn = FALSE) else key_of_control(file.path(wd, "CONTROL"))
+  k <- if (file.exists(file.path(wd, "receptor.txt"))) readLines(file.path(wd, "receptor.txt"), n = 1, warn = FALSE) else key_of_rundir(wd)
   isTRUE(k == receptor_key(r))
 }
 run_one <- function(i) {
@@ -318,7 +332,7 @@ run_one <- function(i) {
   # arrive as PARTICLE_STILT.DAT.gz in the run directory; use them instead of running.
   gz <- file.path(wd, "PARTICLE_STILT.DAT.gz")
   if (file.exists(gz)) {
-    if (!cache_matches(r, wd)) return(paste("FAILED", r$id, "PARTICLE_STILT.DAT.gz was run for another receptor (CONTROL differs)"))
+    if (!cache_matches(r, wd)) return(paste("FAILED", r$id, "PARTICLE_STILT.DAT.gz was run for another receptor or other settings (CONTROL or SETUP.CFG differs)"))
     p <- read_particles(gz); if (is.null(p) || !nrow(p)) return(paste("EMPTY", r$id))
     p <- plume_dilution(p, r$zagl)
     saveRDS(p[, c("time", "indx", "long", "lati", "zagl", "foot", "mlht")], rds); writeLines(receptor_key(r), file.path(wd, "receptor.txt"))

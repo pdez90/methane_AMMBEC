@@ -75,7 +75,7 @@ if (!NO_STILT) {
   suppressPackageStartupMessages({ library(ncdf4); library(parallel) })
   # functions and settings of script 64, taken from the script itself so the two cannot drift apart
   ex <- parse(file.path(proj, "scripts", "64_stilt_djb_exposure.R"))
-  want <- c("VARS", "CLASSES", "DOMAIN", "N_HOURS", "NUMPAR", "N_CORES")
+  want <- c("VARS", "CLASSES", "DOMAIN", "N_HOURS", "NUMPAR", "N_CORES", "KRAND")   # KRAND: the fixed HYSPLIT seed
   for (e in ex) if (is.call(e) && identical(e[[1]], as.name("<-")) && is.name(e[[2]]) &&
                     ((is.call(e[[3]]) && identical(e[[3]][[1]], as.name("function"))) || as.character(e[[2]]) %in% want)) eval(e, globalenv())
   BASE <- Sys.getenv("METHANE_BASE", unset = dirname(normalizePath(OUT_DIR, mustWork = FALSE)))

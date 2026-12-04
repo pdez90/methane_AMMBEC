@@ -85,11 +85,15 @@ read_icartt <- function(path, c2h6_lag_s = NULL) {
   # Ethane time alignment for the aircraft files (config.R ETHANE_LAG_S): out[t] = x[t + k] on the
   # 1 Hz record. Only Twin Otter files are shifted; the ARL car files carry their own per-day
   # alignment (script 71). c2h6_lag_s = 0 reads the record as archived.
-  if (is.null(c2h6_lag_s)) c2h6_lag_s <- if (grepl("TwinOtter", basename(path))) get0("ETHANE_LAG_S", envir = globalenv(), ifnotfound = 0L) else 0L
+  # The shift is by time stamp, not by row, so it stays correct across any gap in the record (the 22
+  # ARL-Suite files are gap-free 1 Hz records, so the two are identical there). Without config.R
+  # loaded, the lag comes from METHANE_ETHANE_LAG_S or the adopted -1 s, never silently from 0.
+  if (is.null(c2h6_lag_s)) c2h6_lag_s <- if (grepl("TwinOtter", basename(path)))
+    get0("ETHANE_LAG_S", envir = globalenv(), ifnotfound = as.integer(Sys.getenv("METHANE_ETHANE_LAG_S", unset = "-1"))) else 0L
   k <- as.integer(c2h6_lag_s)
   if (k != 0L && "C2H6_ppb" %in% names(df)) {
-    n <- nrow(df); x <- df$C2H6_ppb
-    df$C2H6_ppb <- if (abs(k) >= n) rep(NA_real_, n) else if (k > 0) c(x[(k + 1):n], rep(NA_real_, k)) else c(rep(NA_real_, -k), x[1:(n + k)])
+    tt <- round(as.numeric(df$timestamp))
+    df$C2H6_ppb <- df$C2H6_ppb[match(tt + k, tt)]
   }
   attr(df, "c2h6_lag_s") <- k
 

@@ -7,6 +7,8 @@ that the aligned run changed, rewrites the alignment text (sections 2.1, 3.3 and
 the affected tables and swaps the regenerated figures. Only the changed characters are marked
 red. Each new number is read from the pipeline's outputs and checked here before it is written.
 
+HRRR-STILT (scripts 64 and 113) was rerun with a fixed random seed, so its numbers are updated too.
+
 Run: python3 scripts/121_time_alignment_edits.py MAIN_IN SI_IN MAIN_OUT SI_OUT --outputs OUT_DIR
 """
 import sys, csv, re, zipfile, argparse, difflib, statistics as st
@@ -330,7 +332,7 @@ S("the southern and northern halves of that stretch each give 0.033 (32%). That 
   "the southern and northern halves of that stretch give 0.032 (31%) and 0.033 (32%). That agrees with the 35% (25 to 40%)", "S13.2 halves")
 S("(0.052; fitted slope 0.043, r = 0.89)", "(0.052; fitted slope 0.044, r = 0.90)", "S13.2 high pass")
 
-# ---- HRRR-STILT (script 64): same 112 receptors; all rerun (20 cached particle files belonged to other receptors) --
+# ---- HRRR-STILT (script 64): same 112 receptors, rerun with a fixed HYSPLIT seed (KRAND = 2) --------------
 SQ = {r["quantity"]: float(r["value"]) for r in rd("stilt_exposure_quantities.csv")}
 ST = {r["test"].strip(): r for r in rd("stilt_exposure_summary.csv")}
 SL = rd("stilt_exposure_legs.csv"); check("STILT transects", len(SL), 28)
@@ -342,34 +344,56 @@ def q7(v, q):
     v = sorted(v); h = (len(v) - 1) * q; lo = int(h); return v[lo] + (h - lo) * (v[min(lo + 1, len(v) - 1)] - v[lo])
 oe = [float(r["obs_over_pred"]) for r in SL]; ov = [float(r["obs_over_pred_v2"]) for r in SL]
 check("STILT basin shares", (round(100 * SQ["median f_og_stilt (all legs)"]), round(100 * min(fog)), round(100 * max(fog)), round(100 * SQ["median f_djbcore_stilt"]),
-      round(100 * SQ["median f_og_stilt with basin O&G x2"])), (27, 11, 73, 15, 43))
-check("STILT class shares", (sh("waste"), sh("ng_dist"), sh("livestock"), v2sh("v2_og"), v2sh("v2_waste"), v2sh("v2_ag")), (42, 12, 11, 45, 36, 14))
+      round(100 * SQ["median f_og_stilt with basin O&G x2"])), (27, 11, 74, 15, 43))
+check("STILT class shares", (sh("waste"), sh("ng_dist"), sh("livestock"), v2sh("v2_og"), v2sh("v2_waste"), v2sh("v2_ag")), (46, 12, 10, 46, 34, 14))
 t_ = lambda k: (ST[k]["rho"], ST[k]["p"])
 check("STILT rho", (t_("slope vs f_og_stilt (basin O&G share of predicted dCH4)"),
       t_("slope vs DJB-core share (basin O&G north of 40.05 N)"), t_("slope vs inventory-predicted slope")[0], t_("slope vs GRA2PES v2.0beta-predicted slope")[0],
-      t_("observed vs predicted dCH4 (transport check)")), (("-0.16", "0.43"), ("0.21", "0.27"), "0.04", "-0.16", ("0.37", "0.052")))
-low = [r for r in rd("stilt_exposure_summary.csv") if r["test"].strip() == "same, legs < 1 km AGL"][0]; check("STILT rho < 1 km", low["rho"], "-0.08")
-check("STILT slopes", (round(SQ["median predicted slope"], 3), round(SQ["v2: median predicted slope"], 3), round(SQ["median observed slope"], 3)), (0.044, 0.048, 0.025))
+      t_("observed vs predicted dCH4 (transport check)")), (("-0.21", "0.28"), ("0.2", "0.31"), "-0.03", "-0.17", ("0.33", "0.085")))
+low = [r for r in rd("stilt_exposure_summary.csv") if r["test"].strip() == "same, legs < 1 km AGL"][0]; check("STILT rho < 1 km", low["rho"], "-0.09")
+check("STILT slopes", (round(SQ["median predicted slope"], 3), round(SQ["v2: median predicted slope"], 3), round(SQ["median observed slope"], 3)), (0.041, 0.048, 0.025))
 check("STILT ratios", (round(st.median(oe), 1), round(q7(oe, .25), 1), round(q7(oe, .75), 1), round(st.median(ov), 1), round(q7(ov, .25), 1), round(q7(ov, .75), 1),
-      round(SQ["v2: median predicted/EPA-predicted dCH4"], 1), round(SQ["median |aircraft - HRRR| wind direction (deg)"] + 1e-9)), (3.5, 1.9, 5.1, 1.8, 1.0, 2.7, 1.8, 28))
-M("(ρ = -0.04 between the transect slope and the modeled basin share", "(ρ = -0.16 between the transect slope and the modeled basin share", "4.2 STILT rho")
-M("median transect ethane-to-methane slopes of 0.045 (EPA)", "median transect ethane-to-methane slopes of 0.044 (EPA)", "4.3 STILT slope")
-M("but only a median 32% of the footprint-weighted enhancement, with oil and gas at 46%", "but only a median 36% of the footprint-weighted enhancement, with oil and gas at 45%", "4.3 STILT shares")
-M("(Spearman ρ = -0.05 and -0.23 between observed and predicted slopes)", "(Spearman ρ = 0.04 and -0.16 between observed and predicted slopes)", "4.3 STILT rho")
+      round(SQ["v2: median predicted/EPA-predicted dCH4"], 1), round(SQ["median |aircraft - HRRR| wind direction (deg)"] + 1e-9)), (3.8, 2.0, 5.3, 1.9, 1.0, 2.9, 1.8, 27))
+M("(ρ = -0.04 between the transect slope and the modeled basin share", "(ρ = -0.21 between the transect slope and the modeled basin share", "4.2 STILT rho")
+M("median transect ethane-to-methane slopes of 0.045 (EPA)", "median transect ethane-to-methane slopes of 0.041 (EPA)", "4.3 STILT slope")
+M("but only a median 32% of the footprint-weighted enhancement, with oil and gas at 46%", "but only a median 34% of the footprint-weighted enhancement, with oil and gas at 46%", "4.3 STILT shares")
+M("(Spearman ρ = -0.05 and -0.23 between observed and predicted slopes)", "(Spearman ρ = -0.03 and -0.17 between observed and predicted slopes)", "4.3 STILT rho")
 M("attribute roughly 26 to 42% of the predicted urban enhancement", "attribute roughly 27 to 43% of the predicted urban enhancement", "limitations STILT")
 S("basin oil and gas accounts for a median 26% of the predicted urban enhancement (range 15 to 72%; 17% from the basin north of 40.05°N), or 42% if basin oil-and-gas emissions are doubled. "
   "Waste accounts for 42%, distribution and post-meter gas for 12% and livestock for 10%. As with the cone, the observed transect slope is uncorrelated with fOG (Spearman ρ = -0.04, p = 0.86, n = 28; "
   "ρ = 0.11 for the 22 transects below 1 km) and with the share from the basin north of 40.05°N (ρ = 0.32, p = 0.09). The median inventory-predicted slope is 0.045 mol mol−1",
-  "basin oil and gas accounts for a median 27% of the predicted urban enhancement (range 11 to 73%; 15% from the basin north of 40.05°N), or 43% if basin oil-and-gas emissions are doubled. "
-  "Waste accounts for 42%, distribution and post-meter gas for 12% and livestock for 11%. As with the cone, the observed transect slope is uncorrelated with fOG (Spearman ρ = -0.16, p = 0.43, n = 28; "
-  "ρ = -0.08 for the 22 transects below 1 km) and with the share from the basin north of 40.05°N (ρ = 0.21, p = 0.27). The median inventory-predicted slope is 0.044 mol mol−1", "S9 STILT 1")
+  "basin oil and gas accounts for a median 27% of the predicted urban enhancement (range 11 to 74%; 15% from the basin north of 40.05°N), or 43% if basin oil-and-gas emissions are doubled. "
+  "Waste accounts for 46%, distribution and post-meter gas for 12% and livestock for 10%. As with the cone, the observed transect slope is uncorrelated with fOG (Spearman ρ = -0.21, p = 0.28, n = 28; "
+  "ρ = -0.09 for the 22 transects below 1 km) and with the share from the basin north of 40.05°N (ρ = 0.20, p = 0.31). The median inventory-predicted slope is 0.041 mol mol−1", "S9 STILT 1")
 S("neither prediction tracks the observed transect-to-transect variation (ρ = -0.05 and -0.23). In the footprint-weighted v2.0beta, oil and gas is a median 46% of the predicted enhancement, waste 32% and agriculture 14%.",
-  "neither prediction tracks the observed transect-to-transect variation (ρ = 0.04 and -0.16). In the footprint-weighted v2.0beta, oil and gas is a median 45% of the predicted enhancement, waste 36% and agriculture 14%.", "S9 STILT 2")
-S("The observed and EPA-predicted enhancements are weakly related across transects (ρ = 0.32, p = 0.10). The HRRR transport direction at the receptors differs from the aircraft wind by a median of 27°",
-  "The observed and EPA-predicted enhancements are weakly related across transects (ρ = 0.37, p = 0.05). The HRRR transport direction at the receptors differs from the aircraft wind by a median of 28°", "S9 STILT 3")
+  "neither prediction tracks the observed transect-to-transect variation (ρ = -0.03 and -0.17). In the footprint-weighted v2.0beta, oil and gas is a median 46% of the predicted enhancement, waste 34% and agriculture 14%.", "S9 STILT 2")
+S("The observed and EPA-predicted enhancements are weakly related across transects (ρ = 0.32, p = 0.10).",
+  "The observed and EPA-predicted enhancements are weakly related across transects (ρ = 0.33, p = 0.09).", "S9 STILT 3")
 S("The observed enhancement is a median 3.3 times the EPA-predicted enhancement (interquartile range 2.0 to 4.8) and 1.9 times the v2.0beta-predicted enhancement (1.0 to 2.7); v2.0beta predicts a median 1.7 times",
-  "The observed enhancement is a median 3.5 times the EPA-predicted enhancement (interquartile range 1.9 to 5.1) and 1.8 times the v2.0beta-predicted enhancement (1.0 to 2.7); v2.0beta predicts a median 1.8 times", "S9 STILT 4")
+  "The observed enhancement is a median 3.8 times the EPA-predicted enhancement (interquartile range 2.0 to 5.3) and 1.9 times the v2.0beta-predicted enhancement (1.0 to 2.9); v2.0beta predicts a median 1.8 times", "S9 STILT 4")
 S("at roughly 26 to 42% of the urban enhancement in the EPA inventory", "at roughly 27 to 43% of the urban enhancement in the EPA inventory", "S9 STILT 5")
+
+# ---- HRRR-STILT for the 9 July transect east of the city (script 113, same fixed seed) ----------------------
+DS = rd("downwind_leg_0709_stilt.csv"); check("9 July receptors", len(DS), 16)
+gv = lambda g, k: [float(r[k]) for r in DS if r["group"] == g]
+pc = lambda v: round(100 * v)
+check("9 July STILT", (pc(st.median(gv("low_box", "foot_share_box"))), pc(min(gv("low_box", "foot_share_box"))), pc(max(gv("low_box", "foot_share_box"))),
+      pc(st.median(gv("low_box", "share_box"))), pc(min(gv("low_box", "share_box"))), pc(max(gv("low_box", "share_box"))),
+      pc(st.median(gv("low_box", "share_north"))), pc(st.median(gv("low_box", "share_og_basin"))), pc(st.median(gv("high_box", "foot_share_box")))),
+      (19, 4, 42, 9, 4, 22, 34, 34, 12))
+south = sorted((float(r["lati"]), float(r["foot_share_box"])) for r in DS if r["group"] == "low_box")[:4]
+check("9 July southern half footprint in box", [pc(x[1]) for x in south], [42, 34, 34, 20])
+M("only about a quarter (median 27%) of the transect’s footprint", "only about a fifth (median 19%) of the transect’s footprint", "4.1 9 July footprint")
+S("cells inside the box hold a median of 27% of the footprint itself, which involves no inventory (3% at the northern end to 52% at the southern end), and contribute 12% of the enhancement "
+  "predicted from the EPA gridded inventory (1 to 42%); cells north of 40.05°N contribute 43% of that enhancement, and basin-type oil and gas accounts for 41% of it. "
+  "For the four receptors on the high pass the box holds 13% of the footprint.",
+  "cells inside the box hold a median of 19% of the footprint itself, which involves no inventory (4% at the northern end to 42% at the southern end), and contribute 9% of the enhancement "
+  "predicted from the EPA gridded inventory (4 to 22%); cells north of 40.05°N contribute 34% of that enhancement, and basin-type oil and gas accounts for 34% of it. "
+  "For the four receptors on the high pass the box holds 12% of the footprint.", "S13.2 STILT")
+S("where the box holds a third to a half of the footprint", "where the box holds a fifth to two-fifths of the footprint", "S13.2 southern half")
+
+# ---- SI title as in the main text ---------------------------------------------------------------------------
+S("Airborne ethane reveals biogenic-dominated urban methane in Denver", "Airborne ethane reveals biogenic-dominated methane in Denver", "SI title")
 
 # ---- SI tables ----------------------------------------------------------------------------------------------
 t3 = si.tables[2]

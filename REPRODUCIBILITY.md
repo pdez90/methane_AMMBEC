@@ -484,4 +484,13 @@ mixing-height term and do not change.
   with STILT's static Linux `hycs_std` (uataq/stilt `bin/linux_x64`, with its LANDUSE/ROUGLEN/TERRAIN
   files) in the Linux VM on the Mac, reading the CONTROL and SETUP.CFG written by script 64; the macOS
   HYSPLIT build still fails reading the HRRR header. Script 64 then converts the gzipped particle files.
+- HYSPLIT now runs with a fixed random seed (`KRAND = 2`, script 64; script 113 takes the setting from
+  script 64). With STILT's default (`KRAND = 4`) every run draws a new seed: two runs of the same receptor
+  differed by about 30% in footprint, enough to move the transect-level STILT statistics by 0.1-0.2 in
+  Spearman rho. With the fixed seed two runs are byte-identical. The cache key of a STILT run now includes
+  KRAND, the particle number and the run length, so a run made with other settings is never reused. All
+  112 urban receptors and the 16 receptors of the 9 July transect (script 113) were rerun with it.
+- `read_icartt()` shifts ethane by time stamp rather than by row (identical on the 22 gap-free ARL-Suite
+  files, correct across any gap), and without `config.R` loaded it takes the lag from
+  `METHANE_ETHANE_LAG_S` or the adopted -1 s rather than 0.
 

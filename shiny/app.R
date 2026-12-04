@@ -57,6 +57,9 @@ SA <- SA[SA$method == "CH4:CO x GRA2PES", ]
 theme <- bs_theme(version = 5, preset = "shiny", primary = "#2a78d6", base_font = "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
                   font_scale = 0.95)
 
+# a short summary at the top of each page
+intro <- function(...) div(class = "tab-intro", p(...))
+
 endmember_sidebar <- function(id = "beta") sidebar(
   width = 330,
   h6("Ethane endmember β", class = "mb-1"),
@@ -65,61 +68,69 @@ endmember_sidebar <- function(id = "beta") sidebar(
                choiceNames = lapply(seq_len(nrow(REFS)), function(i) tags$span(REFS$label[i], style = "font-size:0.85em")),
                choiceValues = REFS$key, selected = "adopted"),
   tags$small(class = "text-muted",
-             "The adopted 0.102 and the regional reference values 0.081-0.110 are the paper's; 0.061 is an assumed ",
-             "scenario, not a literature value (Daley et al. give about 0.10 for ethane against oil-and-gas methane). ",
-             "The fossil fraction is the within-transect York slope divided by β, so β only rescales flights.")
+             "The paper adopts 0.102 and treats 0.081-0.110 as the regional reference range. The value 0.061 is an assumed ",
+             "scenario, not a literature value. Daley et al. report about 0.10 for ethane against oil-and-gas methane. ",
+             "Each flight's fossil fraction is its within-transect York slope divided by β, so changing β rescales every flight by the same factor.")
 )
 
 ui <- page_navbar(
   title = "AMMBEC Denver methane explorer", theme = theme, fillable = FALSE,
   header = tags$style(HTML(".card-header{font-weight:600} .stat{font-size:1.9rem;font-weight:700;line-height:1.1}
-                            .stat-label{color:#52514e;font-size:0.85rem} .small-note{font-size:0.85rem;color:#52514e}")),
+                            .stat-label{color:#52514e;font-size:0.85rem} .small-note{font-size:0.85rem;color:#52514e}
+                            .tab-intro{font-size:1rem;line-height:1.5;color:#3d3c3a;max-width:72rem;margin:0.4rem 0 1rem 0}")),
 
   nav_panel("Overview",
+    intro("Explore the data and analyses behind the paper on Denver's methane. Aircraft measurements of ethane show that most of the methane over Denver ",
+          "in summer 2024 came from biogenic sources such as landfills and wastewater, not from the natural-gas system. Start here for the headline numbers, the main caveats ",
+          "and the terms used throughout, then use the pages along the top to test how each choice in the analysis affects the result."),
     layout_columns(col_widths = c(8, 4),
-      card(card_header("What this is"),
-        p("A companion to the paper ", em("Airborne ethane reveals biogenic-dominated urban methane in Denver"),
-          " (2024 AMMBEC campaign). Everything here is read from the published pipeline outputs ",
-          "(", a("github.com/pdez90/methane_AMMBEC", href = "https://github.com/pdez90/methane_AMMBEC", target = "_blank"),
-          "); nothing is re-fitted in the browser except the division by the endmember you choose; the Background tab reads fits precomputed for each setting."),
-        p("Fossil (thermogenic) methane co-emits ethane; biogenic methane does not. For each flight the paper fits the ",
-          "ethane-to-methane slope of the urban enhancements and converts it to a fossil fraction by dividing by an ",
-          "ethane endmember β. That endmember is the dominant systematic uncertainty, so the ", strong("Endmember"),
-          " tab lets you set it, with the literature and campaign reference values as presets, and watch every flight move."),
+      card(card_header("About this app"),
+        p("This app accompanies the paper ", em("Airborne ethane reveals biogenic-dominated methane in Denver"),
+          " (2024 AMMBEC campaign). All results are drawn from the published analysis pipeline (", a("GitHub repository", href = "https://github.com/pdez90/methane_AMMBEC", target = "_blank", .noWS = "outside"),
+          "). No models are refitted in the browser. The only calculation performed interactively is division by the selected endmember value. ",
+          "The Background tab displays precomputed fits for each setting."),
+        p("Fossil (thermogenic) methane is emitted together with ethane, and biogenic methane is not. For each flight, the paper fits the ",
+          "ethane-to-methane slope of the urban enhancements and divides it by an ethane endmember, β, to obtain the fossil fraction. ",
+          "Because β is the largest source of systematic uncertainty, the ", strong("Endmember"),
+          " tab lets you set it, offers the literature and campaign values as presets, and shows how every flight responds."),
         tags$ul(
-          tags$li(strong("Background"), ": how the background definition (rolling window and percentile, a constant per flight, the air above the boundary layer, or the window run along the whole flight record) moves each flight's fossil fraction and the campaign median; every setting is a re-run of the paper's gate and fit."),
-          tags$li(strong("Data"), ": what an archived ICARTT flight file contains (header, variables, a 1 Hz excerpt, the flight at 10 s) and where to get the files."),
-          tags$li(strong("Mixing height"), ": the airborne-lidar boundary-layer height along each flight next to the ground lidar's, each urban transect against it, and the filtered-sample sensitivity test."),
-          tags$li(strong("Aircraft"), ": flight tracks, constant-altitude transects and the per-transect ethane:methane scatter behind each flight's slope."),
-          tags$li(strong("Ground plumes"), ": the NOAA ARL car's plume ratios (ethane-bearing vs ethane-free) and CDPHE's facility surveys."),
-          tags$li(strong("Inventories"), ": EPA gridded GHGI and GRA2PES v2.0beta cells next to the aircraft-sampled cells (descriptive; a cell-matched comparison does not account for transport)."),
-          tags$li(strong("STILT"), ": HRRR-STILT footprints of the urban transects convolved with the EPA gridded GHGI and GRA2PES v2.0beta: predicted enhancements by source class and predicted against observed ethane:methane slopes; the particle clouds of any transect played backward in time, and how STILT was run."))),
+          tags$li(strong("Background", .noWS = "after"), ": How different background definitions affect the estimated fossil fraction for each flight and the campaign median. Options include varying the rolling window and percentile, using a constant background per flight, using air above the boundary layer, and applying the rolling window to the entire flight record. Each setting uses the paper's filtering and regression procedures."),
+          tags$li(strong("Data", .noWS = "after"), ": Explore the structure of an archived ICARTT flight file, including its header, variables, a sample of 1 Hz measurements, and the full flight record at 10-second resolution. Links to the original data files are provided."),
+          tags$li(strong("Mixing height", .noWS = "after"), ": Compare boundary-layer heights measured by airborne and ground-based lidar, examine the altitude of each urban transect relative to the boundary layer, and explore the sensitivity of results to boundary-layer filtering."),
+          tags$li(strong("Aircraft", .noWS = "after"), ": Explore flight tracks, constant-altitude transects, and the transect-level ethane–methane relationships used to estimate each flight's regression slope."),
+          tags$li(strong("Ground plumes", .noWS = "after"), ": Examine plume measurements from NOAA ARL's mobile laboratory, distinguish between ethane-bearing and ethane-free plumes, and explore CDPHE's facility surveys."),
+          tags$li(strong("Inventories", .noWS = "after"), ": Compare emissions from the EPA gridded GHGI and GRA2PES v2.0beta inventories across the grid cells sampled by the aircraft. This comparison is descriptive and does not account for atmospheric transport."),
+          tags$li(strong("STILT", .noWS = "after"), ": Explore how HRRR-STILT footprints are combined with the EPA gridded GHGI and GRA2PES v2.0beta inventories to predict concentration enhancements by source class and compare predicted and observed ethane–methane slopes. Visualize backward particle trajectories for individual urban transects and learn how the STILT simulations were conducted."))),
       card(card_header("Headline numbers (paper, β = 0.102)"),
         layout_columns(col_widths = c(6, 6),
           div(div(class = "stat", paste0(PV$fossil_median, "%")), div(class = "stat-label", "campaign-median fossil fraction")),
           div(div(class = "stat", paste0(PV$fossil_min, "-", PV$fossil_max, "%")), div(class = "stat-label", paste0("range across ", nrow(T1), " flights"))),
           div(div(class = "stat", paste0(fmt(PV$gra_lo, 1), "-", fmt(PV$gra_hi, 1))), div(class = "stat-label", paste0("t CH4/h, CH4:CO x GRA2PES CO for the flight's day of the week (", N_CO, " flights)"))),
           div(div(class = "stat", if (!is.null(BRK)) sprintf("%.3f", BRK$beta_breakeven[1]) else "NA"), div(class = "stat-label", "β below which the median would exceed 50%"))),
-        tags$small(class = "text-muted", sprintf("%d-%d%% across the regional reference endmembers 0.081-0.110; %d%% under an assumed 0.061.", MED(0.110), MED(0.0813), MED(0.061))))),
+        tags$small(class = "text-muted", sprintf("The median is %d-%d%% across the regional reference endmembers (0.081-0.110) and %d%% under an assumed 0.061.", MED(0.110), MED(0.0813), MED(0.061))))),
     card(card_header("Caveats"),
       tags$ul(class = "small-note",
-        tags$li("The flights were designed for a basin mass balance, not a metropolitan one; the emission rates are enhancement-ratio estimates scaled by inventory CO and are less certain than the source mix."),
-        tags$li(if (!is.null(DIU)) sprintf("The CO anchor is the 24-hour mean GRA2PES CO of the flight's day type (weekday or Saturday). Matching the hours of the flights instead would raise the emissions to %.1f-%.1f t/h (or %.1f-%.1f t/h including the 3 h before sampling), because GRA2PES CO peaks in the afternoon.",
-                                           min(DIU$E_window_t_hr), max(DIU$E_window_t_hr), min(DIU$E_window3h_t_hr), max(DIU$E_window3h_t_hr)) else "The CO anchor is the 24-hour mean GRA2PES CO of the flight's day type."),
-        tags$li("GRA2PES v2.0beta is a beta product (NOAA CSL, June 2026) whose methods are still being documented; only its 4-km box cells are shown."),
-        tags$li("The CDPHE surveys (2023-2025) are not coincident with the flights; the ARL car drove during the campaign but mostly along the northern edge of the box."),
-        tags$li("Summer conditions only (28 June to 13 July 2024)."))),
+        tags$li("The flights were designed for a mass balance over the oil-and-gas basin, not over the city. The emission rates therefore come from enhancement ratios scaled by inventory CO and are less certain than the source mix."),
+        tags$li(if (!is.null(DIU)) sprintf("The CO anchor is the 24-hour mean GRA2PES CO for the flight's day type (weekday or Saturday). Because GRA2PES CO peaks in the afternoon, matching the hours of the flights instead would raise the emissions to %.1f-%.1f t/h, or to %.1f-%.1f t/h if the 3 h before sampling are included.",
+                                           min(DIU$E_window_t_hr), max(DIU$E_window_t_hr), min(DIU$E_window3h_t_hr), max(DIU$E_window3h_t_hr)) else "The CO anchor is the 24-hour mean GRA2PES CO for the flight's day type."),
+        tags$li("GRA2PES v2.0beta is a beta product (NOAA CSL, June 2026) whose methods are still being documented. The app shows only its 4-km cells over the box."),
+        tags$li("The CDPHE surveys (2023-2025) did not coincide with the flights. The ARL car drove during the campaign, but mostly along the northern edge of the box."),
+        tags$li("All measurements are from summer (28 June to 13 July 2024)."))),
     card(card_header("Terms used across the tabs"),
       tags$dl(class = "small-note row",
-        tags$dt(class = "col-sm-3", "Transect"), tags$dd(class = "col-sm-9", "A straight, constant-altitude segment of a flight found from the GPS altitude and ground track alone (section 3.1); an urban transect is its part inside the Denver-metro box, a basin transect its part north of 40.05°N."),
-        tags$dt(class = "col-sm-3", "Background and enhancement"), tags$dd(class = "col-sm-9", "For each species the background is the rolling 5th percentile within 300 samples (about 5 min) over the flight's urban transects joined end to end; the enhancement ΔX is the measurement minus that background (section 3.2; the Background tab explores the alternatives)."),
-        tags$dt(class = "col-sm-3", "Gate, gated samples"), tags$dd(class = "col-sm-9", "A sample enters the ethane:methane fit only if its methane enhancement ΔCH4 exceeds 20 ppb: the gate. Its purpose is to let plumes, not background noise, set the slope: the gate is 20 times the 1 ppb methane precision and about seven times the typical scatter of the background along the urban transects (median 3 ppb). ",
-                                                                      "'Gated samples' are the samples that pass; counts of them appear in most tables because they measure how much signal a transect or flight contributes. The CH4:CO emission fits use a 5 ppb gate on ΔCO instead. Raising the gate from 5 to 100 ppb is the sensitivity test of SI section S4 (Figure S7): the campaign stays biogenic-dominated at every gate, while flights with few gated samples move most."),
-        tags$dt(class = "col-sm-3", "Within-transect fit"), tags$dd(class = "col-sm-9", "One York slope of ΔC2H6 on ΔCH4 over all gated samples of a flight, with a separate intercept for each transect (enhancements centered on each transect's mean; transects with fewer than ten gated samples dropped), so that differences between transects' air masses do not masquerade as a slope (section 3.3)."),
-        tags$dt(class = "col-sm-3", "Endmember β and fossil fraction"), tags$dd(class = "col-sm-9", "β is the ethane:methane ratio assumed for the fossil methane reaching the aircraft; the fossil fraction is the fitted slope divided by β, clamped to 0 to 100% (adopted β = 0.102; the Endmember tab sweeps it)."),
-        tags$dt(class = "col-sm-3", "Boundary layer, mixing height"), tags$dd(class = "col-sm-9", "The height of the daytime mixed layer measured by the airborne lidar along the track (ground lidar where there is none). It enters only the sensitivity tests and the single-transect rates, not the enhancement-ratio results (Mixing height tab).")))),
+        tags$dt(class = "col-sm-3", "Transect"), tags$dd(class = "col-sm-9", "A straight, constant-altitude segment of a flight, identified from GPS altitude and ground track alone (section 3.1). An urban transect is the part inside the Denver-metro box, and a basin transect is the part north of 40.05°N."),
+        tags$dt(class = "col-sm-3", "Background and enhancement"), tags$dd(class = "col-sm-9", "For each species, the background is the rolling 5th percentile within 300 samples (about 5 min) over the flight's urban transects joined end to end. The enhancement ΔX is the measurement minus that background (section 3.2). The Background tab explores alternatives."),
+        tags$dt(class = "col-sm-3", "Gate, gated samples"), tags$dd(class = "col-sm-9", "A sample enters the ethane:methane fit only if its methane enhancement ΔCH4 exceeds 20 ppb. This gate lets plumes, rather than background noise, set the slope. It is 20 times the 1 ppb methane precision and about seven times the typical background scatter along the urban transects (median 3 ppb). ",
+                                                                      "'Gated samples' are the samples that pass. Most tables report their counts, because these show how much signal a transect or flight contributes. The CH4:CO emission fits use a 5 ppb gate on ΔCO instead. SI section S4 (Figure S7) raises the gate from 5 to 100 ppb. The campaign stays biogenic-dominated at every gate, and flights with few gated samples move the most."),
+        tags$dt(class = "col-sm-3", "Time alignment"), tags$dd(class = "col-sm-9", "The methane and ethane analyzers sample through separate lines. Before any other step, the pipeline shifts the ethane record 1 s later to align it with methane (SI section S4.1)."),
+        tags$dt(class = "col-sm-3", "Within-transect fit"), tags$dd(class = "col-sm-9", "One York slope of ΔC2H6 on ΔCH4 over all gated samples of a flight, with a separate intercept for each transect. The enhancements are centered on each transect's mean, and transects with fewer than ten gated samples are dropped. This keeps differences between the transects' air masses from appearing as a slope (section 3.3)."),
+        tags$dt(class = "col-sm-3", "Endmember β and fossil fraction"), tags$dd(class = "col-sm-9", "β is the ethane:methane ratio assumed for the fossil methane that reaches the aircraft. The fossil fraction is the fitted slope divided by β, limited to 0-100%. The paper adopts β = 0.102, and the Endmember tab varies it."),
+        tags$dt(class = "col-sm-3", "Boundary layer, mixing height"), tags$dd(class = "col-sm-9", "The height of the daytime mixed layer, measured by the airborne lidar along the track, or by the ground lidar where no airborne retrieval exists. It enters only the sensitivity tests and the single-transect rates, not the enhancement-ratio results (Mixing height tab).")))),
 
   nav_panel("Endmember",
+    intro("This page shows how the choice of ethane endmember, β, changes the fossil fraction. Move the slider or pick a reference value, and every flight, ",
+          "the campaign median and the emission split update together. The campaign median stays below 50% for every regional reference value. ",
+          "It would pass 50% only if β fell below ", if (!is.null(BRK)) sprintf("%.3f", BRK$beta_breakeven[1]) else "the break-even value", " mol/mol."),
     layout_sidebar(sidebar = endmember_sidebar("beta"),
       layout_columns(col_widths = c(4, 4, 4),
         value_box("Campaign median", textOutput("vb_median"), showcase = NULL, theme = "primary"),
@@ -141,30 +152,34 @@ ui <- page_navbar(
           radioButtons("co_anchor", "CO anchor for the top-down bar", inline = TRUE,
                        choices = c("GRA2PES v1.1 box CO, flight's day type (paper)" = "gra", "NEI-scaled: GRA2PES box CO × 1.88 (sensitivity)" = "nei")),
           plotOutput("p_split", height = 300),
-          tags$small(class = "text-muted", "Top-down: each screen-passing flight's CH4:CO emission split by its fossil fraction at β; the bar is the paired median across the screen-passing flights, and the error bar spans the flight-level totals (Figure 4, section 3.5). Inventories for comparison. ",
-                     "The EPA 2020 NEI is a county-level CO inventory (not methane, so it is not mapped under Inventories); it gives 1.88 times the GRA2PES CO over the seven metropolitan counties, and the sensitivity case scales the GRA2PES box CO by that ratio so the anchor keeps the box's spatial extent (section 3.4)."))),
+          tags$small(class = "text-muted", "Top-down bar: each screen-passing flight's CH4:CO emission is split by its fossil fraction at β. The bar shows the paired median across those flights, and the error bar spans their totals (Figure 4, section 3.5). The inventories are shown for comparison. ",
+                     "The EPA 2020 NEI is a county-level CO inventory, not a methane inventory, so the Inventories tab does not map it. It gives 1.88 times the GRA2PES CO over the seven metropolitan counties. The sensitivity case multiplies the GRA2PES box CO by that ratio, so the anchor keeps the box's spatial extent (section 3.4)."))),
       card(card_header("Per-flight table"), DTOutput("t_flights")),
       accordion(open = FALSE, id = "beta_help",
         accordion_panel("Why these reference endmembers, and why 0.102 is the adopted one",
           tags$div(class = "small-note", style = "font-size:0.9rem; line-height:1.45",
-            p("The endmember β is the effective ethane:methane ratio of the fossil methane that reaches the aircraft. It cannot be measured from the urban aircraft data alone: the observed slope reflects both the fossil source's composition and its dilution by ethane-free biogenic methane. ",
-              "So β has to come from independent knowledge of the two fossil signatures that can reach Denver's air: methane advected from the Denver-Julesburg Basin, and leakage of the processed gas delivered to the city (section 3.3 of the paper)."),
+            p("The endmember β is the effective ethane:methane ratio of the fossil methane that reaches the aircraft. The urban aircraft data alone cannot determine it, because the observed slope reflects both the composition of the fossil source and its dilution by ethane-free biogenic methane. ",
+              "β must therefore come from independent knowledge of the two fossil signatures that can reach Denver's air: methane carried from the Denver-Julesburg Basin and leakage of the processed gas delivered to the city (section 3.3 of the paper)."),
             h6("The regional reference values, 0.081 to 0.110 (the presets marked 'regional reference')"),
             tags$ul(
-              tags$li(strong("0.0813, production-area ground ratio (AMMBEC 2024).")," Measured at ground level in DJB production areas during this campaign by the NOAA ARL car. It is an ambient enhancement ratio, so biogenic methane mixed into that air can only have lowered it: it bounds the basin source composition from below."),
-              tags$li(strong("about 0.10, 2021 basin mass balance (Daley et al.)."), " The ratio of the ethane and oil-and-gas methane emissions found by the 2021 aircraft mass balance over the basin, and independently the 2021 basin-wide emission ratio built from operator inventories and engine-stack measurements (SI section S5)."),
-              tags$li(strong("0.102, adopted."), " The lowest of the four published Colorado Front Range atmospheric values compiled by Kille et al. (0.102 to 0.187; the other three are the 'historical / published' presets). It is adopted because it lies inside the regional range above, and because, being a divisor, a lower β gives a higher fossil fraction: choosing the low end of the published values errs toward fossil, not away from it."),
-              tags$li(strong("0.110, gas delivered to Denver (PSCo, June-July 2024)."), " From the utility's monthly gas-quality reports for its Denver zone: 9.1-9.2 mol% ethane against about 83 mol% methane (0.095-0.141 over 2023-2025; 0.147 in 2018, the 'historical' preset). Denver's delivered gas is much richer in ethane than the pipeline gas of East Coast cities.")),
+              tags$li(strong("0.0813, production-area ground ratio (AMMBEC 2024).")," The NOAA ARL car measured this ratio at ground level in DJB production areas during the campaign. It is an ambient enhancement ratio, and biogenic methane mixed into that air can only lower it, so it is a lower bound on the basin source composition."),
+              tags$li(strong("about 0.10, 2021 basin mass balance (Daley et al.)."), " The 2021 aircraft mass balance over the basin found this ratio of ethane to oil-and-gas methane emissions. A basin-wide emission ratio built independently from operator inventories and engine-stack measurements gives the same value (SI section S5)."),
+              tags$li(strong("0.102, adopted."), " Kille et al. compiled four published Colorado Front Range atmospheric values (0.102 to 0.187), and 0.102 is the lowest. The other three appear as the 'historical / published' presets. The paper adopts 0.102 because it lies inside the regional range above. Because β is a divisor, a low β gives a high fossil fraction, so choosing the low end of the published values errs toward fossil methane."),
+              tags$li(strong("0.110, gas delivered to Denver (PSCo, June-July 2024)."), " The utility's monthly gas-quality reports for its Denver zone give 9.1-9.2 mol% ethane against about 83 mol% methane (0.095-0.141 over 2023-2025, and 0.147 in 2018, the 'historical' preset). Denver's delivered gas is much richer in ethane than the pipeline gas of East Coast cities.")),
             h6("Why the result is read across the range rather than at one value"),
-            p("Because β rescales every flight by the same factor, the campaign median is 20-28% fossil across the regional references and 22% at 0.102; it would pass 50% only for β below 0.045, lower than every regional value and every published Front Range value. ",
-              "That break-even is the number to keep in mind when moving the slider. The reference values do not strictly bound Denver's effective endmember, so leaner cases are shown as assumed scenarios, not literature values: the 'assumed lean basin' 0.061 (which takes the campaign median to 37%, still below 50%) and the East Coast delivered-gas ratios of 0.019-0.037 (Plant et al.), which are inconsistent with Denver's measured gas and are offered only to show what it would take to reach a majority-fossil median."),
+            p("Because β rescales every flight by the same factor, the campaign median is 20-28% fossil across the regional reference values and 22% at 0.102. It would pass 50% only for β below 0.045, which is lower than every regional value and every published Front Range value. ",
+              "Keep that break-even value in mind when you move the slider. The reference values do not strictly bound Denver's effective endmember, so the app offers leaner cases as assumed scenarios rather than literature values. ",
+              "The 'assumed lean basin' value of 0.061 takes the campaign median to 37%, still below 50%. The East Coast delivered-gas ratios of 0.019-0.037 (Plant et al.) are inconsistent with Denver's measured gas, and the app includes them only to show what it would take to reach a majority-fossil median."),
             h6("A blended endmember"),
-            p("Urban fossil methane can mix basin gas with distribution leakage, so the two-endmember card below the sweep combines a basin ratio with a distribution-gas ratio across every mixture share p (SI section S3, Figure S5). With Denver's delivered gas the median stays at 20-28% for the regional basin values; only the ethane-poor East Coast gas, with a 58-87% distribution share, would push it past 50%."),
+            p("Urban fossil methane can mix basin gas with distribution leakage. The two-endmember card below the sweep therefore combines a basin ratio with a distribution-gas ratio across every mixture share p (SI section S3, Figure S5). With Denver's delivered gas, the median stays at 20-28% for the regional basin values. Only the ethane-poor East Coast gas, at a distribution share of 58-87%, would push it past 50%."),
             h6("Two checks from the campaign itself"),
-            p("Under the two-component model an atmospheric slope cannot exceed the effective endmember, so the steepest well-correlated transect slopes (0.024-0.044) are floors on β; all lie below every endmember considered, so they do not exclude an ethane-poor source but set no tighter bound either. ",
-              "Separately, the basin transects' ambient ratios of 0.019-0.035, if oil and gas supply about half of the basin enhancement, imply a source ratio near 0.064: above the 0.045 break-even, and consistent with the reported decline in basin ethane since 2015, but conditional on the assumed share. Using it would raise the campaign median to about 35% without changing the conclusion.")))))),
+            p("Under the two-component model, an atmospheric slope cannot exceed the effective endmember. The steepest well-correlated transect slopes (0.024-0.044) are therefore lower limits on β. All of them lie below every endmember considered, so they neither exclude an ethane-poor source nor tighten the bound. ",
+              "The basin transects give ambient ratios of 0.019-0.035. If oil and gas supply about half of the basin enhancement, these imply a source ratio near 0.064. That value is above the 0.045 break-even and consistent with the reported decline in basin ethane since 2015, but it depends on the assumed share. Using it would raise the campaign median to about 35% without changing the conclusion.")))))),
 
   nav_panel("Background",
+    intro("This page shows how the definition of the background, the clean air subtracted before fitting, affects each flight's fossil fraction and the campaign median. ",
+          "Choose a definition in the sidebar: a rolling window and percentile, a constant background per flight, the air above the boundary layer, or a rolling window applied to the whole flight record. ",
+          "Each setting uses the paper's 20 ppb filter and within-transect regression. The methane panel shows which samples pass the filter on any flight."),
     layout_sidebar(sidebar = sidebar(width = 340,
         h6("Background definition", class = "mb-1"),
         selectInput("bg_kind", NULL, width = "100%",
@@ -174,15 +189,15 @@ ui <- page_navbar(
                                 "Constant: 5th percentile of the air above the boundary layer" = "aloft_p05",
                                 "Rolling 5th percentile along the continuous flight record" = "track")),
         conditionalPanel("input.bg_kind == 'rolling' || input.bg_kind == 'constant'",
-          selectInput("bg_window", "Window (samples; the aircraft records one per second)", choices = c(60, 120, 180, 300, 450, 600, 900, 1800), selected = 300),
+          selectInput("bg_window", "Window (samples, one per second of flight)", choices = c(60, 120, 180, 300, 450, 600, 900, 1800), selected = 300),
           selectInput("bg_q", "Percentile treated as background (%)", choices = c(1, 2, 5, 10, 25), selected = 5)),
         sliderInput("beta_bg", "Ethane endmember β", 0.03, 0.20, 0.102, 0.0001, width = "100%"),
         selectInput("bg_flight", "Flight for the methane panel", choices = FLIGHTS, selected = "20240708_R0_L1"),
         tags$small(class = "text-muted",
-          "The paper subtracts, from each species, the rolling 5th percentile within 300 samples (about 5 min, 20 km of flight) run over the flight's urban constant-altitude transects joined end to end, ",
-          "then keeps samples with ΔCH4 above 20 ppb and fits one York slope with a separate intercept per transect. ",
-          "Because of those intercepts, a background that only shifts a whole transect cannot change the slope; the background acts through which samples pass the gate and through along-transect structure longer than the window. ",
-          "Every setting here reruns that gate and fit (scripts 85, 100 and 104); the constant window is the same percentile of all of the flight's urban-transect samples.")),
+          "The paper subtracts, from each species, the rolling 5th percentile within 300 samples (about 5 min, or 20 km of flight) over the flight's urban constant-altitude transects joined end to end. ",
+          "It then keeps samples with ΔCH4 above 20 ppb and fits one York slope with a separate intercept for each transect. ",
+          "Because of those intercepts, a background that only shifts a whole transect up or down cannot change the slope. The background acts only through which samples pass the gate and through structure along a transect that is longer than the window. ",
+          "Every setting here reruns that gate and fit (scripts 85, 100 and 104). The constant background uses the chosen percentile of all of the flight's urban-transect samples.")),
       layout_columns(col_widths = c(3, 3, 3, 3),
         value_box("Campaign median at this background", textOutput("bg_median"), theme = "primary"),
         value_box("Paper's setting (300 samples, 5th percentile)", textOutput("bg_paper")),
@@ -192,56 +207,62 @@ ui <- page_navbar(
         card(card_header("Campaign median over the window × percentile grid (at the chosen β)"), plotOutput("p_bg_grid", height = 380)),
         card(card_header("Each flight: paper's background → chosen background"), plotOutput("p_bg_flights", height = 380))),
       card(card_header("Methane along the joined urban transects, with the chosen background"), plotOutput("p_bg_series", height = 330),
-           tags$small(class = "text-muted", "Grey: 1 Hz methane on the flight's urban transects in time order (vertical lines separate transects). Blue: the background. Orange points: samples above the 20 ppb gate that enter the fit. The along-track variant runs the same window over the whole flight record, so its background can sit below the cleanest air of the transect itself.")),
+           tags$small(class = "text-muted", "Grey: 1 Hz methane on the flight's urban transects in time order, with vertical lines between transects. Blue: the background. Orange: samples above the 20 ppb gate, which enter the fit. The along-track option runs the same window over the whole flight record, so its background can fall below the cleanest air on the transect itself.")),
       card(card_header("Per-flight table at the chosen background"), DTOutput("t_bg")),
       accordion(open = FALSE, id = "bg_help",
         accordion_panel("How the background is computed, and what this tab recomputes",
           tags$div(class = "small-note", style = "font-size:0.9rem; line-height:1.45",
-            h6("1. The paper's construction (scripts 15 and 21; section 3.2)"),
-            p("For each flight, the 1 Hz samples of its urban constant-altitude transects are joined end to end in time order (basin transects for the basin ratio). ",
-              "For each species X (CH4, C2H6, CO) the background at sample i is the 5th percentile of X over the 300 samples centered on i (about 5 min, 20 km of flight), ",
-              "and the enhancement is ΔX = X − background. Near a transect boundary the window reaches into the neighboring transect, so the background is the cleanest air sampled on neighboring urban transects; ",
-              "this keeps enhancements that extend over a whole transect (an urban-scale plume), which a window run along the whole flight would partly remove."),
+            h6("1. The paper's construction (scripts 15 and 21, section 3.2)"),
+            p("For each flight, the pipeline joins the 1 Hz samples of the urban constant-altitude transects end to end in time order. The basin ratio uses the basin transects in the same way. ",
+              "For each species X (CH4, C2H6, CO), the background at sample i is the 5th percentile of X over the 300 samples centered on i (about 5 min, or 20 km of flight), ",
+              "and the enhancement is ΔX = X − background. Near the end of a transect, the window reaches into the neighboring transect, so the background is the cleanest air sampled on nearby urban transects. ",
+              "This keeps enhancements that extend over a whole transect (an urban-scale plume), which a window run along the whole flight would partly remove."),
             h6("2. The gate and the fit (section 3.3)"),
-            p("The ethane record is first shifted 1 s later to align it with methane (the two analyzers sample through separate lines; SI section S4.1). Samples with ΔCH4 > 20 ppb enter the fit. One York slope of ΔC2H6 on ΔCH4 is fitted with a separate intercept for each transect (enhancements centered on each transect's mean; ",
-              "transects with fewer than ten gated samples dropped), with the instrument precisions 1 ppb (CH4) and 0.2 ppb (C2H6). The fossil fraction is that slope divided by the endmember β, clamped to 0–100%. ",
-              "Because each transect has its own intercept, a background that only shifts a whole transect up or down cannot change the slope: the background acts through which samples pass the gate and through structure along a transect on scales longer than the window."),
+            p("The pipeline first shifts the ethane record 1 s later to align it with methane, because the two analyzers sample through separate lines (SI section S4.1). Samples with ΔCH4 > 20 ppb enter the fit. ",
+              "The fit is one York slope of ΔC2H6 on ΔCH4 with a separate intercept for each transect. The enhancements are centered on each transect's mean, and transects with fewer than ten gated samples are dropped. ",
+              "The fit uses instrument precisions of 1 ppb (CH4) and 0.2 ppb (C2H6). The fossil fraction is the slope divided by the endmember β, limited to 0–100%. ",
+              "Because each transect has its own intercept, a background that only shifts a whole transect up or down cannot change the slope. The background acts through which samples pass the gate and through structure along a transect on scales longer than the window."),
             h6("3. The five constructions offered here"),
             tags$ul(
-              tags$li(strong("Rolling percentile over the joined urban transects"), ": the paper's construction with the window (60 to 1,800 samples) and percentile (1 to 25%) of your choice, applied to CH4, C2H6 and CO alike (script 104)."),
-              tags$li(strong("Constant: percentile of all the flight's urban-transect samples"), ": one number per species and flight, the chosen percentile of every urban-transect sample, so no along-transect structure is removed (script 104, window = Inf)."),
-              tags$li(strong("Constant: median of the air above the boundary layer"), ": one number per species and flight, the median of the constant-altitude transect samples at least 100 m above the airborne-lidar boundary-layer height at that sample and at least 1 km above ground (transects over the analysis box when they give at least 60 samples, otherwise anywhere on the flight). 12 July L1 has no such samples (script 100; SI S4)."),
-              tags$li(strong("Constant: 5th percentile of the air above the boundary layer"), ": as above with the 5th percentile instead of the median (script 100)."),
-              tags$li(strong("Rolling 5th percentile along the continuous flight record"), ": the paper's window and percentile run over the whole 1 Hz record of the flight (all transects, climbs and turns), after which the urban-transect samples are taken; this places the background within about 20 km of flight of every sample and removes more of the broad urban enhancement (script 85; SI S4).")),
+              tags$li(strong("Rolling percentile over the joined urban transects", .noWS = "after"), ": the paper's construction with your choice of window (60 to 1,800 samples) and percentile (1 to 25%), applied to CH4, C2H6 and CO alike (script 104)."),
+              tags$li(strong("Constant: percentile of all the flight's urban-transect samples", .noWS = "after"), ": one value per species and flight, the chosen percentile of all urban-transect samples. This removes no structure along the transects (script 104, window = Inf)."),
+              tags$li(strong("Constant: median of the air above the boundary layer", .noWS = "after"), ": one value per species and flight, the median of the constant-altitude samples at least 100 m above the airborne-lidar boundary-layer height and at least 1 km above ground. The samples come from transects over the analysis box when these give at least 60 samples, and from anywhere on the flight otherwise. 12 July L1 has no such samples (script 100, SI section S4)."),
+              tags$li(strong("Constant: 5th percentile of the air above the boundary layer", .noWS = "after"), ": the same, with the 5th percentile instead of the median (script 100)."),
+              tags$li(strong("Rolling 5th percentile along the continuous flight record", .noWS = "after"), ": the paper's window and percentile run over the whole 1 Hz record of the flight (all transects, climbs and turns) before the urban-transect samples are selected. This keeps the background within about 20 km of flight of every sample and removes more of the broad urban enhancement (script 85, SI section S4).")),
             h6("4. What is precomputed and what is live"),
-            p("Every slope, gated count and fossil fraction shown here was computed by the pipeline scripts above with the paper's gate and fit; the browser only divides the slope by β and summarizes. ",
-              "The methane panel is the one live computation: it redraws the chosen background from the exported 1 Hz methane of the selected flight (rounded to 0.1 ppb) with the same centered-window quantile as the pipeline, and marks the samples above the gate; ",
-              "its count matches the table's gated count for every flight and setting. The along-track background is read from the export because it needs the full flight record. ",
-              "The CH4:CO emission slopes of the paper are also recomputed under each setting (scripts 85, 100, 104 write them) but are not shown here."),
-            p("Outputs: background_grid_sensitivity.csv, background_grid_summary.csv (script 104), background_aloft_sensitivity.csv (script 100), background_mode_sensitivity.csv (script 85); ",
-              "the paper reports the sweep in SI section S4 and Figure S8.")))))),
+            p("The pipeline scripts above computed every slope, gated count and fossil fraction shown here, using the paper's gate and fit. The browser only divides each slope by β and summarizes the results. ",
+              "The methane panel is the one live calculation. It redraws the chosen background from the exported 1 Hz methane of the selected flight (rounded to 0.1 ppb) with the same centered-window percentile as the pipeline and marks the samples above the gate. ",
+              "Its count matches the table's gated count for every flight and setting. The along-track background is read from the export, because it needs the full flight record. ",
+              "Scripts 85, 100 and 104 also recompute the paper's CH4:CO emission slopes under each setting, but this page does not show them."),
+            p("Outputs: background_grid_sensitivity.csv and background_grid_summary.csv (script 104), background_aloft_sensitivity.csv (script 100) and background_mode_sensitivity.csv (script 85). ",
+              "The paper reports the sweep in SI section S4 and Figure S8.")))))),
 
   nav_panel("Aircraft",
+    intro("This page shows where the aircraft flew and the measurements behind each flight's ethane–methane slope. Pick a flight to see its track, its constant-altitude transects and, ",
+          "for each urban transect, the ethane and methane enhancements that enter the fit. A steep slope points to fossil methane, and a flat one to biogenic methane. ",
+          "Move the β slider to convert each transect's slope into a fossil fraction."),
     layout_sidebar(sidebar = sidebar(width = 300,
         selectInput("flight", "Flight", choices = ALL_FLIGHTS, selected = "20240710_R0_L1"),
         checkboxInput("show_track", "Show the full 10-s track", TRUE),
         checkboxInput("show_basin", "Show basin transects too", FALSE),
         sliderInput("beta_air", "β for the per-transect fossil fractions", 0.03, 0.20, 0.102, 0.0001),
-        tags$small(class = "text-muted", "Transects are constant-altitude, straight segments found from GPS altitude and ground track only; each is clipped by region, so an urban transect is its part inside the box (39.50-39.95°N, 105.20-104.55°W) and a basin transect its part north of 40.05°N. ",
-                   "Enhancements use the paper's rolling 5th-percentile background over the flight's urban transects joined end to end. Points above the 20 ppb gate (samples whose methane enhancement exceeds 20 ppb; see Terms on the Overview tab) enter the fits.")),
+        tags$small(class = "text-muted", "The pipeline finds transects, straight constant-altitude segments, from GPS altitude and ground track alone. It clips each transect by region: an urban transect is the part inside the box (39.50-39.95°N, 105.20-104.55°W), and a basin transect is the part north of 40.05°N. ",
+                   "Enhancements use the paper's rolling 5th-percentile background over the flight's urban transects joined end to end. Samples above the 20 ppb gate (methane enhancement over 20 ppb, see Terms on the Overview tab) enter the fits.")),
       layout_columns(col_widths = c(6, 6),
         card(card_header("Track and constant-altitude transects"), plotOutput("p_map", height = 520)),
         card(card_header("Urban transects: ethane vs methane enhancement (gated samples)"), plotOutput("p_scatter", height = 520))),
       card(card_header("Transects on this flight"), DTOutput("t_legs")))),
 
   nav_panel("Data",
+    intro("This page shows what an archived aircraft data file contains. Pick a flight to see the file's header, its variables with units and stated uncertainties, ",
+          "the first five minutes of 1 Hz records inside the Denver-metro box, and the whole flight at 10-second resolution. Links lead to the original files on the NOAA archive."),
     layout_sidebar(sidebar = sidebar(width = 330,
         selectInput("ic_flight", "Flight", choices = ALL_FLIGHTS, selected = "20240710_R0_L1"),
         tags$small(class = "text-muted",
-          "The aircraft data are public ICARTT files (one text file per flight: a header that documents the variables, units, uncertainties and calibration, then one record per second) on the ",
-          a("NOAA CSL AMMBEC archive", href = "https://csl.noaa.gov/groups/csl7/measurements/2024ammbec/TwinOtter/DataDownload/", target = "_blank"),
-          ". This tab shows what a file contains: its header as archived, the variable list, the first five minutes of records inside the Denver-metro box, and the whole flight at 10 s. ",
-          "The archive's header asks that use of the data be cleared with the PI, so the full 1 Hz records are downloaded from the archive itself; the excerpt and the 10-s series can be downloaded here."),
+          "The aircraft data are public ICARTT files on the ",
+          a("NOAA CSL AMMBEC archive", href = "https://csl.noaa.gov/groups/csl7/measurements/2024ammbec/TwinOtter/DataDownload/", target = "_blank", .noWS = "after"),
+          ". Each one is a text file with a header that documents the variables, units, uncertainties and calibration, followed by one record per second. ",
+          "The file header asks users to clear use of the data with the principal investigator, so please download the full 1 Hz records from the archive itself. You can download the excerpt and the 10-second series here."),
         downloadButton("dl_excerpt", "Excerpt (first 5 min in the box, 1 Hz)", class = "btn-sm"),
         downloadButton("dl_10s", "This flight at 10 s (CSV)", class = "btn-sm"),
         uiOutput("dl_full_ui")),
@@ -249,50 +270,59 @@ ui <- page_navbar(
         card(card_header("This file"), uiOutput("ic_file_info")),
         card(card_header("The flight at 10 s"), plotOutput("p_ic_series", height = 420))),
       card(card_header("Variables, units and stated uncertainties (from the header)"), DTOutput("t_ic_vars")),
-      card(card_header("Records: the first five minutes inside the Denver-metro box (1 Hz, as archived; scroll sideways)"), DTOutput("t_ic_excerpt")),
+      card(card_header("Records: the first five minutes inside the Denver-metro box (1 Hz, as archived, scroll sideways)"), DTOutput("t_ic_excerpt")),
       card(card_header("Header as archived"), verbatimTextOutput("ic_header")))),
 
   nav_panel("Mixing height",
+    intro("This page compares the boundary-layer heights measured by the airborne and ground-based lidars, shows where each urban transect sat relative to the boundary layer, ",
+          "and tests how much the fossil fraction changes when only samples inside the boundary layer are kept. The mixing height does not enter the paper's enhancement-ratio results, ",
+          "so this page checks the sampling rather than the method."),
     layout_sidebar(sidebar = sidebar(width = 330,
         selectInput("blh_flight", "Flight", choices = ALL_FLIGHTS, selected = "20240713_R0_L1"),
         sliderInput("beta_blh", "β for the fossil fractions", 0.03, 0.20, 0.102, 0.0001, width = "100%"),
         tags$small(class = "text-muted",
-          "Two mixing-height measurements: the airborne Doppler lidar on the Twin Otter retrieves the boundary-layer height below the aircraft about every 30 s along the track (18 of the 22 flights; the 3 July L2 file is not in the public archive and is not drawn here), ",
-          "and the ground-based Doppler lidar at the Boulder DSRC (PUMAS on 28 June) gives one value per flight. The paper uses the airborne retrieval where it exists and the ground value otherwise. ",
-          "The mixing height does not enter the enhancement-ratio results: it is used only in the sensitivity test that keeps in-box samples below the boundary layer, above 200 m and between 10:00 and 17:00 local (Table S3), in the transect-by-transect check (section S1), and in the single-transect rates of section 4.3.")),
+          "The airborne Doppler lidar on the Twin Otter retrieves the boundary-layer height below the aircraft about every 30 s along the track (18 of the 22 flights). The 3 July L2 file is not in the public archive, so this page does not draw it. ",
+          "The ground-based Doppler lidar at the Boulder DSRC (PUMAS on 28 June) gives one value per flight. The paper uses the airborne retrieval where it exists and the ground value otherwise. ",
+          "The mixing height enters only three analyses: the sensitivity test that keeps in-box samples below the boundary layer, above 200 m and between 10:00 and 17:00 local time (Table S3), the transect-by-transect check (section S1), and the single-transect rates of section 4.3.")),
       card(card_header("Aircraft height and the two mixing heights along the flight"), plotOutput("p_blh_series", height = 420),
-        tags$small(class = "text-muted", "Grey: aircraft height above ground (10 s). Blue: airborne-lidar boundary-layer height with the retrieval's bounds, filled where the aircraft is inside the box. Green steps: ground lidar at Boulder. Orange bands: urban transects. Dashed lines: the flight values the paper uses (airborne in-box median; ground lidar over the flight window).")),
+        tags$small(class = "text-muted", "Grey: aircraft height above ground (10 s). Blue: airborne-lidar boundary-layer height with the retrieval's bounds, filled where the aircraft is inside the box. Green steps: ground lidar at Boulder. Orange bands: urban transects. Dashed lines: the flight values the paper uses (the airborne in-box median and the ground-lidar value over the flight window).")),
       layout_columns(col_widths = c(6, 6),
         card(card_header("Each urban transect: height above ground against the airborne mixing height at that transect"), plotOutput("p_blh_transects", height = 400)),
         card(card_header("Sensitivity: fossil fraction with all samples, and with the boundary-layer, height and daytime filters"), plotOutput("p_blh_qc", height = 400))),
       card(card_header("Per flight"), DTOutput("t_blh")))),
 
   nav_panel("Ground plumes",
+    intro("This page shows plumes measured from vehicles at street level. The NOAA ARL mobile laboratory drove during the campaign and measured both methane and ethane, ",
+          "so it can separate ethane-bearing (fossil) plumes from ethane-free (biogenic) ones. CDPHE's facility surveys measured methane only, around three industrial sites, from 2023 to 2025. ",
+          "Neither platform enters the paper's fossil fraction. Both show which kinds of sources the aircraft could have sampled."),
     navset_card_tab(
       nav_panel("NOAA ARL car (24 Jun - 15 Jul 2024)",
         layout_columns(col_widths = c(6, 6),
           card(card_header("Plumes crossed, by class"), plotOutput("p_arc_map", height = 600)),
           card(card_header("Ethane:methane ratio of ethane-bearing plumes"), plotOutput("p_arc_hist", height = 600),
-            tags$small(class = "text-muted", "Plume slopes are York fits on the plume's samples. 'Ethane-bearing' needs r ≥ 0.7 and slope ≥ 0.01; 'ethane-free' |r| < 0.3 and slope < 0.01."))),
+            tags$small(class = "text-muted", "Each plume slope is a York fit to the plume's samples. An 'ethane-bearing' plume needs r ≥ 0.7 and a slope ≥ 0.01. An 'ethane-free' plume needs |r| < 0.3 and a slope < 0.01."))),
         card(card_header("Per-day ambient fits (gated construction, as for the aircraft)"), DTOutput("t_arc")),
         tags$small(class = "text-muted", uiOutput("arc_instruments", inline = TRUE))),
       nav_panel("CDPHE facility surveys (2023-2025)",
         layout_sidebar(sidebar = sidebar(width = 260,
             selectInput("site", "Site", choices = c("Suncor P66 refinery" = "SuncorP66", "HEP terminal" = "HEPTerminal", "Collins Aerospace" = "CollinsAerospace")),
-            tags$small(class = "text-muted", "Vehicle-based CH4 surveys repeated over 2023-2025. Plume samples (enhancement above a 2-min rolling background) are binned to ~50 m; colour is the 95th percentile of the enhancement in the bin.")),
+            tags$small(class = "text-muted", "CDPHE repeated vehicle-based CH4 surveys from 2023 to 2025. Plume samples (enhancement above a 2-min rolling background) are grouped into bins of about 50 m, colored by the 95th percentile of the enhancement in each bin.")),
           layout_columns(col_widths = c(6, 6),
             card(card_header("Where the plumes are"), plotOutput("p_cd_map", height = 460)),
             card(card_header("Survey-to-survey trend of the 95th-percentile enhancement"), plotOutput("p_cd_trend", height = 460))))))),
 
   nav_panel("Inventories",
+    intro("This page compares emissions from the EPA gridded GHGI and GRA2PES v2.0beta inventories across the grid cells sampled by the aircraft. ",
+          "The aircraft cells are colored by their own fossil fraction at the chosen β. This comparison is descriptive and does not account for atmospheric transport. ",
+          "The STILT page makes the transport-aware comparison."),
     layout_sidebar(sidebar = sidebar(width = 300,
         selectInput("inv", "Inventory", choices = c("EPA gridded GHGI 2020 (0.1°)" = "epa", "GRA2PES v2.0beta (4 km, Jul 2023)" = "g20")),
         radioButtons("inv_metric", "Show", choices = c("fossil fraction" = "ff", "total CH4 (t/h per cell)" = "tot", "total CH4 (kg/h per km²)" = "dens")),
         sliderInput("beta_inv", "β for the aircraft cells", 0.03, 0.20, 0.102, 0.0001),
-        tags$small(class = "text-muted", "Aircraft cells are the 0.02° cells with at least 12 in-plume boundary-layer samples spanning 50 ppb, coloured by their local slope / β (Figure S11). Each aircraft sample integrates emissions carried from upwind, so a cell-by-cell match is descriptive, not a test of the inventory (the STILT tab accounts for transport). ",
-                   "Fossil fraction is fossil / (fossil + biogenic); GRA2PES fossil = oil-and-gas + post-meter, biogenic = waste + agriculture. ",
-                   "Both inventories are shown as gridded, unscaled: an EPA cell (0.1°, about 8.5 × 11 km) holds roughly six times the area of a GRA2PES cell (4 × 4 km), so compare them per km² rather than per cell. ",
-                   "The EPA 2020 NEI is county-level CO, not methane, and appears only as the CO-anchor sensitivity on the Endmember tab.")),
+        tags$small(class = "text-muted", "Aircraft cells are the 0.02° cells with at least 12 in-plume boundary-layer samples spanning 50 ppb, colored by their local slope divided by β (Figure S12). Each aircraft sample integrates emissions carried from upwind, so a cell-by-cell match describes the data but does not test the inventory. ",
+                   "Fossil fraction is fossil / (fossil + biogenic). For GRA2PES, fossil is oil and gas plus post-meter, and biogenic is waste plus agriculture. ",
+                   "Both inventories appear as gridded and unscaled. An EPA cell (0.1°, about 8.5 × 11 km) covers roughly six times the area of a GRA2PES cell (4 × 4 km), so compare them per km² rather than per cell. ",
+                   "The EPA 2020 NEI is a county-level CO inventory, not a methane inventory. It appears only as the CO-anchor sensitivity on the Endmember tab.")),
       layout_columns(col_widths = c(7, 5),
         card(card_header("Inventory cells with the aircraft cells overlaid"), plotOutput("p_inv_map", height = 600)),
         card(card_header("Cell by cell: aircraft vs inventory"), plotOutput("p_inv_scatter", height = 380), uiOutput("inv_stats"))),
@@ -300,28 +330,32 @@ ui <- page_navbar(
       accordion(open = FALSE, id = "inv_help",
         accordion_panel("How the two inventories estimate methane, and how they are shown here",
           tags$div(class = "small-note", style = "font-size:0.9rem; line-height:1.45",
-            h6("GRA2PES v2.0beta (NOAA CSL with NIST; 4 km, hourly; July 2023 weekday shown)"),
-            p("GRA2PES (the GReenhouse gas And Air Pollutants Emissions System) is a bottom-up, fuel-based inventory: emissions are built up sector by sector from activity data ",
-              "(fuel sales and consumption, vehicle activity, point-source reports and facility locations) multiplied by emission factors, then placed on a 4-km grid with hourly, weekday/weekend profiles. ",
-              "Its CO and CO2 (version 1.1) are what the paper uses as the CO anchor. Methane was still 'under development' in v1.1; the v2.0beta release of June 2026 adds and revises the methane sectors. ",
-              "As its readme and the paper describe them: oil and gas (production methane revised downward, with new pipeline distribution and transmission leak terms); waste (newly developed facility-level landfill and wastewater point sources); ",
-              "a residential sector that includes post-meter leakage downstream of the customer's meter (a newly developed building inventory); agriculture (enteric fermentation, manure, and cropland methane moved from a mislabelled sector in v1.1); ",
-              "and the combustion and industrial sectors carried over from v1.1. The methane methods are still being documented by the GRA2PES group and the release is explicitly a beta, which is how the paper treats it. ",
-              "Over the Denver-metro box the waste sector is three quarters of v2.0beta's 16.5 t/h, which exceeds the whole airborne enhancement-ratio range (section 5 of the paper)."),
-            h6("EPA gridded GHGI (2020 Express Extension; 0.1°)"),
-            p("The gridded GHGI takes the national totals of EPA's Inventory of U.S. Greenhouse Gas Emissions and Sinks for each source category and distributes them onto a 0.1° grid with spatial proxies: ",
-              "facility locations and reported emissions for landfills, wastewater plants and gas processing, well and pipeline locations for oil and gas, livestock counts for enteric and manure methane, population and housing for distribution and post-meter gas. ",
-              "The 'Express Extension' carries the gridding of the 2012 base year forward with each year's national totals, so the 2020 fields hold EPA's 2020 totals on the earlier spatial pattern. The paper uses it for the bottom-up source split and for the STILT convolution."),
+            h6("GRA2PES v2.0beta (NOAA CSL with NIST, 4 km, hourly, July 2023 weekday shown)"),
+            p("GRA2PES (the GReenhouse gas And Air Pollutants Emissions System) is a bottom-up, fuel-based inventory. It builds emissions sector by sector from activity data ",
+              "(fuel sales and consumption, vehicle activity, point-source reports and facility locations) multiplied by emission factors, and places them on a 4-km grid with hourly and weekday/weekend profiles. ",
+              "The paper uses its version 1.1 CO as the CO anchor. Version 1.1 listed methane as 'under development', and the v2.0beta release of June 2026 adds and revises the methane sectors. ",
+              "According to its readme and the paper, these are oil and gas (production methane revised downward, with new pipeline distribution and transmission leak terms), waste (new facility-level landfill and wastewater point sources), ",
+              "a residential sector that includes post-meter leakage downstream of the customer's meter (a new building inventory), agriculture (enteric fermentation, manure and cropland methane, moved from a mislabeled sector in v1.1), ",
+              "and the combustion and industrial sectors carried over from v1.1. The GRA2PES group is still documenting the methane methods, and the release is explicitly a beta, which is how the paper treats it. ",
+              "Over the Denver-metro box, the waste sector makes up three quarters of v2.0beta's 16.5 t/h, which exceeds the whole airborne enhancement-ratio range (section 5 of the paper)."),
+            h6("EPA gridded GHGI (2020 Express Extension, 0.1°)"),
+            p("The gridded GHGI takes the national totals of EPA's Inventory of U.S. Greenhouse Gas Emissions and Sinks for each source category and distributes them on a 0.1° grid using spatial proxies: ",
+              "facility locations and reported emissions for landfills, wastewater plants and gas processing, well and pipeline locations for oil and gas, livestock counts for enteric and manure methane, and population and housing for distribution and post-meter gas. ",
+              "The 'Express Extension' carries the 2012 spatial pattern forward with each year's national totals, so the 2020 fields hold EPA's 2020 totals on the earlier pattern. The paper uses it for the bottom-up source split and for the STILT convolution."),
             h6("What this tab does and does not do"),
-            p("Both inventories are shown as gridded, unscaled, with their own sector classes grouped into fossil (oil and gas, natural-gas distribution, post-meter) and biogenic (landfills, wastewater, livestock, agriculture). ",
-              "A cell-by-cell comparison with the aircraft cells is descriptive only: an aircraft sample integrates emissions carried from upwind, so the transport-aware comparison is the STILT tab. The EPA 2020 NEI is a CO inventory (county totals) and enters only as the CO-anchor sensitivity on the Endmember tab.")))))),
+            p("This page shows both inventories as gridded and unscaled, with their sector classes grouped into fossil (oil and gas, natural-gas distribution, post-meter) and biogenic (landfills, wastewater, livestock, agriculture). ",
+              "The cell-by-cell comparison with the aircraft cells is descriptive only. An aircraft sample integrates emissions carried from upwind, so the STILT page makes the transport-aware comparison. ",
+              "The EPA 2020 NEI is a county-level CO inventory and enters only as the CO-anchor sensitivity on the Endmember tab.")))))),
 
   nav_panel("STILT",
+    intro("Explore how HRRR-STILT footprints are combined with the EPA gridded GHGI and GRA2PES v2.0beta inventories to predict concentration enhancements by source class, ",
+          "and compare predicted and observed ethane–methane slopes. A footprint shows which upwind areas influenced the air the aircraft sampled over the previous 10 hours. ",
+          "Visualize backward particle trajectories for individual urban transects and learn how the STILT simulations were conducted."),
     layout_columns(col_widths = c(6, 6),
       card(card_header("Predicted enhancement by source class, per urban transect"),
         radioButtons("st_inv", NULL, inline = TRUE, choices = c("EPA gridded GHGI" = "epa", "GRA2PES v2.0beta" = "v2")),
         plotOutput("p_st_bars", height = 440),
-        tags$small(class = "text-muted", "HRRR-driven STILT footprints (10 h back, 500 particles from 4 receptors per transect) convolved with each inventory, by source class. Flights without archived HRRR meteorology for the full 10 h (5 and 12 July, and some 13 July receptors) are not included.")),
+        tags$small(class = "text-muted", "Bars show HRRR-STILT footprints (10 h back, 500 particles from each of four receptors per transect) convolved with each inventory, by source class. The page omits transects without archived HRRR meteorology for the full 10 h (5 July L1, 12 July L1 and one transect on each 13 July flight).")),
       card(card_header("Observed vs inventory-predicted ethane:methane slope"), plotOutput("p_st_scatter", height = 440),
         uiOutput("st_stats"))),
     card(card_header("Transect table"), DTOutput("t_st")),
@@ -333,25 +367,27 @@ ui <- page_navbar(
           checkboxInput("st_trail", "Draw the centroid trail of each receptor's particle cloud", TRUE),
           radioButtons("st_zoom", "Map extent", choices = c("Denver and the basin" = "region", "Wherever the particles went" = "auto"), selected = "auto"),
           tags$small(class = "text-muted",
-            "Press the play button under the slider to run the 10 h backward. Each receptor (black cross) released 500 particles; 25 of them per receptor are drawn, ",
-            "coloured by whether the particle is in the lower half of the mixed layer at that moment and so adds to the surface footprint (orange) or is above it (grey). ",
-            "The trail is the mean position of all 500 particles. The air the aircraft sampled came from where the orange particles have been.")),
+            "Press the play button under the slider to run the 10 h backward. Each receptor (black cross) released 500 particles, and the map draws 25 of them per receptor. ",
+            "Orange particles are in the lower half of the mixed layer at that moment and add to the surface footprint. Grey particles are above it. ",
+            "The trail follows the mean position of all 500 particles. The air the aircraft sampled came from where the orange particles have been.")),
         plotOutput("p_st_particles", height = 600), uiOutput("st_movies"))),
     accordion(open = FALSE, id = "st_help",
       accordion_panel("How STILT was run (script 64 in the code repository)",
         tags$div(class = "small-note", style = "font-size:0.9rem; line-height:1.45",
           tags$ol(
-            tags$li(strong("Receptors."), " The flights are the nine of Table 1 (those with an estimable urban ethane:methane slope) and the transects are the urban constant-altitude transects that enter each flight's fit (at least ten samples above the 20 ppb methane gate). ",
-                    "On each transect the gated samples are taken in flight order and four of them, at evenly spaced positions through that gated sequence (first, one third, two thirds, last), become receptors, each released at the aircraft's own position and height above ground at that sample with the release time rounded to the minute. ",
-                    "The receptors therefore sit where the aircraft actually saw enhanced methane, spread along the enhanced part of the transect rather than at its geometric ends; a fixed four per transect gives every transect the same weight whatever its length, and keeps the total near a hundred 500-particle runs. ",
-                    "The four receptors' predicted enhancements and shares are averaged to the transect, and the HRRR transport direction is their speed-weighted vector mean. ",
-                    "Result: 112 receptors on 28 of the 36 fitted transects, on 7 flights; 5 July L1, 12 July L1 and one transect on each 13 July flight are left out because the NOAA ARL archive has no HRRR files covering the full 10 h before their sampling."),
-            tags$li(strong("Meteorology."), " NOAA ARL's archive of HRRR analyses (3 km, hourly, in 6-h files) is downloaded for each flight and cut to 37.5-42.5°N, 108.5-101.5°W with HYSPLIT's xtrct_grid."),
-            tags$li(strong("Model."), " HYSPLIT in STILT mode (the build distributed with STILT v2) with the STILT v2 defaults: 500 particles per receptor followed 10 h backward at a 1-min time step, Hanna turbulence, the mixed-layer depth from a modified Richardson-number profile with a 150 m minimum, and the surface sensitivity (footprint, ppm per μmol m⁻² s⁻¹) accumulated while a particle is in the lower half of the mixed layer. The CONTROL and SETUP.CFG files are written by the script for every receptor."),
-            tags$li(strong("Post-processing."), " STILT v2's near-field plume-dilution correction is applied to the particle output; the footprints are summed over the 10 h."),
-            tags$li(strong("Convolution."), " The footprint of each particle step is multiplied by the inventory flux of the cell it is in: the 0.1° EPA gridded GHGI (2020 Express Extension) by source class (basin-type oil and gas; distribution and post-meter; waste; livestock; other) and the GRA2PES v2.0beta July 2023 weekday methane (4-km cells on a 0.02° grid). Summing over particles and steps gives the inventory-predicted enhancement of each class at the receptor, the basin oil-and-gas share, and a predicted ethane:methane slope (0.102 for oil and gas, 0.110 for distribution and post-meter gas); receptors are averaged to the transect."),
-            tags$li(strong("What is compared."), " The observed transect slope against the predicted basin share and the predicted slope (Spearman, upper cards), and the observed against the predicted enhancement as a transport check. The predicted enhancement has no background of its own, whereas the observed one is relative to the rolling background, so the observed-to-predicted ratios are not read as emission scalings.")),
-          p("Outputs: stilt_exposure_receptors.csv, stilt_exposure_legs.csv, stilt_exposure_summary.csv (script 64); stilt_particles.csv.gz and stilt_centroids.csv for this animation (script 107); figures/stilt_particles_*.gif (script 108). Paper: SI section S9 and Figure S16."))))),
+            tags$li(strong("Receptors."), " The flights are the nine of Table 1 (those with an estimable urban ethane:methane slope), and the transects are the urban constant-altitude transects that enter each flight's fit (at least ten samples above the 20 ppb methane gate). ",
+                    "Four gated samples per transect, at evenly spaced positions through the gated sequence (first, one third, two thirds, last), become receptors. Each receptor is released at the aircraft's own position and height above ground at that sample, with the release time rounded to the minute. ",
+                    "The receptors therefore sit where the aircraft actually saw enhanced methane, spread along the enhanced part of the transect rather than at its geometric ends. A fixed four per transect gives every transect the same weight, whatever its length, and keeps the total near a hundred 500-particle runs. ",
+                    "The script averages the four receptors' predicted enhancements and shares to the transect, and takes the HRRR transport direction as their speed-weighted vector mean. ",
+                    "The result is 112 receptors on 28 of the 36 fitted transects, on 7 flights. 5 July L1, 12 July L1 and one transect on each 13 July flight are left out, because the NOAA ARL archive has no HRRR files covering the full 10 h before their sampling."),
+            tags$li(strong("Meteorology."), " The script downloads NOAA ARL's archive of HRRR analyses (3 km, hourly, in 6-h files) for each flight and cuts it to 37.5-42.5°N, 108.5-101.5°W with HYSPLIT's xtrct_grid."),
+            tags$li(strong("Model."), " HYSPLIT in STILT mode (the static Linux build distributed with STILT v2) with the STILT v2 defaults: 500 particles per receptor followed 10 h backward at a 1-min time step, Hanna turbulence, the mixed-layer depth from a modified Richardson-number profile with a 150 m minimum, and the surface sensitivity (footprint, ppm per μmol m⁻² s⁻¹) accumulated while a particle is in the lower half of the mixed layer. ",
+                    "One setting departs from the defaults: the random numbers start from a fixed seed, so a rerun reproduces every particle exactly. The script writes the CONTROL and SETUP.CFG files for every receptor."),
+            tags$li(strong("Post-processing."), " The script applies STILT v2's near-field plume-dilution correction to the particle output and sums the footprints over the 10 h."),
+            tags$li(strong("Convolution."), " The script multiplies the footprint of each particle step by the inventory flux of the cell it is in: the 0.1° EPA gridded GHGI (2020 Express Extension) by source class (basin-type oil and gas, distribution and post-meter, waste, livestock, other) and the GRA2PES v2.0beta July 2023 weekday methane (4-km cells on a 0.02° grid). ",
+                    "Summing over particles and steps gives the inventory-predicted enhancement of each class at the receptor, the basin oil-and-gas share, and a predicted ethane:methane slope (0.102 for oil and gas, 0.110 for distribution and post-meter gas). The script then averages the receptors to the transect."),
+            tags$li(strong("What is compared."), " The upper cards compare the observed transect slope with the predicted basin share and the predicted slope (Spearman), and the observed with the predicted enhancement as a transport check. The predicted enhancement has no background of its own, whereas the observed one is relative to the rolling background, so the observed-to-predicted ratios are not emission scalings.")),
+          p("Outputs: stilt_exposure_receptors.csv, stilt_exposure_legs.csv and stilt_exposure_summary.csv (script 64), stilt_particles.csv.gz and stilt_centroids.csv for this animation (script 107), and figures/stilt_particles_*.gif (script 108). Paper: SI section S9 and Figure S16."))))),
 
   nav_spacer(),
   nav_item(a("Code and data", href = "https://github.com/pdez90/methane_AMMBEC", target = "_blank"))
@@ -386,7 +422,7 @@ server <- function(input, output, session) {
       geom_text(aes(label = sprintf("%.0f", ff)), vjust = -1.1, size = 3.3, colour = COL$ink) +
       annotate("text", x = 0.6, y = median(f$ff), label = sprintf("median %.0f%%", median(f$ff)), hjust = 0, vjust = -0.5, colour = COL$accent, size = 3.5) +
       scale_y_continuous(limits = c(0, 105), expand = c(0, 0)) +
-      labs(x = NULL, y = "fossil fraction (%)", subtitle = sprintf("β = %.4g; lines: 95%% transect-block bootstrap intervals", input$beta)) +
+      labs(x = NULL, y = "fossil fraction (%)", subtitle = sprintf("β = %.4g. Lines: 95%% transect-block bootstrap intervals", input$beta)) +
       theme_app() + theme(axis.text.x = element_text(angle = 30, hjust = 1))
   }, res = 96)
 
@@ -405,7 +441,7 @@ server <- function(input, output, session) {
       annotate("text", x = be, y = 97, label = sprintf("break-even %.3f", be), hjust = -0.05, size = 3.2, colour = COL$ink2) +
       geom_vline(xintercept = be, colour = COL$ink2, linewidth = 0.4) +
       scale_y_continuous(limits = c(0, 100), expand = c(0, 0)) +
-      labs(x = "ethane endmember β (mol/mol)", y = "campaign median (%); band: flight range",
+      labs(x = "ethane endmember β (mol/mol)", y = "campaign median (%), band: flight range",
            subtitle = "dotted: reference values") + theme_app()
   }, res = 96)
 
@@ -527,7 +563,7 @@ server <- function(input, output, session) {
     if (!is.null(g) && nrow(g)) p <- p + geom_step(data = g, aes(t, blh_m), colour = COL$biogenic, linewidth = 0.8, na.rm = TRUE)
     if (nrow(af)) { if (is.finite(af$blh_airborne_inbox_m)) p <- p + geom_hline(yintercept = af$blh_airborne_inbox_m, colour = COL$accent, linetype = "22")
       if (is.finite(af$blh_ground_m)) p <- p + geom_hline(yintercept = af$blh_ground_m, colour = COL$biogenic, linetype = "22") }
-    sub <- if (nrow(af)) sprintf("%s: airborne in-box median %s m (%d retrievals in the box); %s %s m", FLIGHT_LABEL(fl), if (is.finite(af$blh_airborne_inbox_m)) fmt(af$blh_airborne_inbox_m) else "none", af$n_airborne_inbox, af$ground_src, fmt(af$blh_ground_m)) else FLIGHT_LABEL(fl)
+    sub <- if (nrow(af)) sprintf("%s: airborne in-box median %s m (%d retrievals in the box), %s %s m", FLIGHT_LABEL(fl), if (is.finite(af$blh_airborne_inbox_m)) fmt(af$blh_airborne_inbox_m) else "none", af$n_airborne_inbox, af$ground_src, fmt(af$blh_ground_m)) else FLIGHT_LABEL(fl)
     p + scale_x_datetime(date_labels = "%H:%M") + labs(x = "UTC", y = "m above ground", subtitle = sub) + theme_app(12) + theme(legend.position = "bottom")
   }, res = 96)
   output$p_blh_transects <- renderPlot({
@@ -537,7 +573,7 @@ server <- function(input, output, session) {
       geom_point(aes(colour = where, size = n_gated, alpha = sel)) + scale_alpha_manual(values = c(`TRUE` = 1, `FALSE` = 0.35), guide = "none") +
       scale_colour_manual(NULL, values = c(`inside the boundary layer` = COL$accent, `above it` = COL$fossil)) + scale_size_area("gated samples", max_size = 8) +
       labs(x = "airborne mixing height at the transect (m AGL)", y = "transect height (m AGL)",
-           subtitle = sprintf("%d urban transects with a retrieval; %d%% of their gated samples inside the boundary layer (chosen flight in full colour)", nrow(v), round(100 * sum(v$gated_inside_bl) / sum(v$gated_with_blh)))) +
+           subtitle = sprintf("%d urban transects with a retrieval. %d%% of their gated samples lie inside the boundary layer (chosen flight in full color)", nrow(v), round(100 * sum(v$gated_inside_bl) / sum(v$gated_with_blh)))) +
       theme_app(12) + theme(legend.position = "bottom", legend.box = "vertical")
   }, res = 96)
   blh_qc <- reactive({
@@ -552,7 +588,7 @@ server <- function(input, output, session) {
     ggplot(long, aes(label, v, colour = case, shape = case)) + geom_hline(yintercept = 50, linetype = "33", colour = COL$ink2) +
       geom_line(aes(group = label), colour = COL$grid, linewidth = 1) + geom_point(size = 3, na.rm = TRUE) +
       scale_colour_manual(NULL, values = c(COL$ink2, COL$accent, COL$biogenic)) + scale_shape_manual(NULL, values = c(16, 17, 15)) +
-      labs(x = NULL, y = "fossil fraction (%)", subtitle = sprintf("medians: %s", paste(sprintf("%s %.0f%%", sub("filtered, ", "filtered/", med$case), med$v), collapse = "; "))) +
+      labs(x = NULL, y = "fossil fraction (%)", subtitle = sprintf("medians: %s", paste(sprintf("%s %.0f%%", sub("filtered, ", "filtered/", med$case), med$v), collapse = ", "))) +
       theme_app(12) + theme(axis.text.x = element_text(angle = 30, hjust = 1), legend.position = "bottom")
   }, res = 96)
   output$t_blh <- renderDT({
@@ -602,7 +638,7 @@ server <- function(input, output, session) {
       geom_text(aes(label = round(ff)), size = 3.6, colour = COL$ink) +
       geom_tile(data = data.frame(w = factor(300, levels = levels(m$w)), q = factor(5, levels = levels(m$q))), aes(w, q), fill = NA, colour = COL$ink, linewidth = 1.1, inherit.aes = FALSE) +
       scale_fill_gradient(low = "#fff3e0", high = COL$fossil, limits = c(0, 50), oob = scales::squish, name = "median fossil %") +
-      labs(x = "window (samples; const = whole flight)", y = "percentile (%)", subtitle = "black box: the paper's setting; blue box: the chosen one") + theme_app(12)
+      labs(x = "window (samples, const = whole flight)", y = "percentile (%)", subtitle = "black box: the paper's setting, blue box: the chosen one") + theme_app(12)
     if (!is.null(sel)) pp <- pp + geom_tile(data = sel, aes(w, q), fill = NA, colour = COL$accent, linewidth = 1.1, inherit.aes = FALSE)
     pp
   }, res = 96)
@@ -616,7 +652,7 @@ server <- function(input, output, session) {
       geom_point(aes(label, ff), colour = COL$accent, size = 3) +
       geom_text(aes(label, pmax(ff, ff_paper, na.rm = TRUE), label = ifelse(is.finite(ff), sprintf("n %d", n_gated), "no fit")), vjust = -0.8, size = 2.9, colour = COL$ink2) +
       scale_y_continuous(limits = c(0, 105)) +
-      labs(x = NULL, y = "fossil fraction (%)", subtitle = "grey: paper's background; blue: chosen; n = samples above the 20 ppb gate") + theme_app(12) +
+      labs(x = NULL, y = "fossil fraction (%)", subtitle = "grey: paper's background, blue: chosen, n = samples above the 20 ppb gate") + theme_app(12) +
       theme(axis.text.x = element_text(angle = 30, hjust = 1))
   }, res = 96)
 
@@ -685,7 +721,7 @@ server <- function(input, output, session) {
       geom_text(data = lab, aes(x = -Inf, y = Inf, label = txt), hjust = -0.05, vjust = 1.2, size = 2.9, colour = COL$ink2) +
       facet_wrap(~ leg, labeller = labeller(leg = function(x) paste("transect", x))) +
       labs(x = "ΔCH4 (ppb)", y = "ΔC2H6 (ppb)",
-           subtitle = sprintf("black: OLS per transect; dashed: pure fossil at β = %.4g; flight York slope %s", b, if (length(sl)) sprintf("%.4f", sl) else "n/a")) +
+           subtitle = sprintf("black: OLS per transect, dashed: pure fossil at β = %.4g, flight York slope %s", b, if (length(sl)) sprintf("%.4f", sl) else "n/a")) +
       theme_app(12)
   }, res = 96)
 
@@ -707,7 +743,7 @@ server <- function(input, output, session) {
                           labels = c("ethane-bearing (fossil-type)", "ethane-free", "unclassified")) +
       scale_size_area(max_size = 7, guide = "none") + coord_denver(c(-105.35, -104.3), c(39.45, 40.75)) +
       guides(colour = guide_legend(nrow = 3, override.aes = list(size = 4))) +
-      labs(x = NULL, y = NULL, subtitle = "symbol size: peak ΔCH4; dashed: 40.05°N", caption = basemap_credit("region")) + theme_app() + theme(panel.grid = element_blank())
+      labs(x = NULL, y = NULL, subtitle = "symbol size: peak ΔCH4, dashed: 40.05°N", caption = basemap_credit("region")) + theme_app() + theme(panel.grid = element_blank())
   }, res = 96)
   output$p_arc_hist <- renderPlot({
     a <- ARC[ARC$class == "fossil-type" & ARC$region %in% c("urban", "basin"), ]
@@ -724,10 +760,10 @@ server <- function(input, output, session) {
     v <- function(k) if (!is.null(ARCS) && k %in% ARCS$quantity) ARCS$value[ARCS$quantity == k] else NA
     an <- v("ch4_analyzer"); lags <- v("g2401_lag_s_by_day")
     if (is.na(an)) return(NULL)
-    if (an == "g2401") HTML(sprintf(paste0("Methane is the Picarro G2401-m record (the best CH4 precision of the car's three CH4 analyzers) and ethane the Aeris MIRA Ultra record, as in the paper (SI S2.2); ",
-      "the two sample through separate lines, so each day's G2401 methane is shifted onto the Aeris time base by the lag that maximizes the correlation of their 61-s high-passed methane (%s). The Aeris methane identifies the calibration cycles that are removed."),
+    if (an == "g2401") HTML(sprintf(paste0("Methane comes from the Picarro G2401-m (the best CH4 precision of the car's three CH4 analyzers) and ethane from the Aeris MIRA Ultra, as in the paper (SI section S2.2). ",
+      "The two instruments sample through separate lines, so each day's G2401 methane is shifted onto the Aeris time base by the lag that maximizes the correlation of their 61-s high-passed methane (%s). The Aeris methane identifies the calibration cycles, which are removed."),
       gsub(" ", ", ", gsub(":", ": ", lags))))
-    else HTML("Methane and ethane are both the Aeris MIRA Ultra record (scripts run with METHANE_ARC_CH4=aeris); the paper uses the Picarro G2401-m methane.")
+    else HTML("Methane and ethane both come from the Aeris MIRA Ultra (scripts run with METHANE_ARC_CH4=aeris). The paper uses the Picarro G2401-m methane.")
   })
   output$t_arc <- renderDT({
     r <- ARCR; r$date <- as.Date(r$date, "%Y%m%d")
@@ -744,7 +780,7 @@ server <- function(input, output, session) {
       geom_point(data = FACL, aes(lon, lat), shape = 3, size = 3, stroke = 1.1, colour = COL$ink, inherit.aes = FALSE) +
       geom_text(data = FACL, aes(lon, lat, label = short), size = 3, colour = COL$ink, hjust = -0.15, vjust = -0.4, fontface = "bold", inherit.aes = FALSE) +
       coord_quickmap(xlim = range(h$lon) + c(-0.005, 0.005), ylim = range(h$lat) + c(-0.004, 0.004)) +
-      labs(x = NULL, y = NULL, subtitle = sprintf("%s plume samples in %s bins; + = facility", fmt(sum(h$n)), fmt(nrow(h))), caption = basemap_credit(paste0("site_", input$site))) +
+      labs(x = NULL, y = NULL, subtitle = sprintf("%s plume samples in %s bins, + = facility", fmt(sum(h$n)), fmt(nrow(h))), caption = basemap_credit(paste0("site_", input$site))) +
       theme_app() + theme(panel.grid = element_blank(), legend.key.width = unit(1.6, "cm"))
   }, res = 96)
   output$p_cd_trend <- renderPlot({
@@ -799,7 +835,7 @@ server <- function(input, output, session) {
     d <- matched(); if (nrow(d) < 4) return(NULL)
     cls <- function(x) ifelse(x < 1/3, "biogenic", ifelse(x > 2/3, "fossil", "mixed"))
     ct <- suppressWarnings(cor.test(d$air, d$inv, method = "spearman"))
-    tags$small(class = "text-muted", sprintf("%d cells; aircraft median %.2f, inventory median %.2f; Spearman ρ = %.2f (p = %.2f); class agreement %.0f%%; inventory more fossil in %d of %d cells.",
+    tags$small(class = "text-muted", sprintf("%d cells. Aircraft median %.2f, inventory median %.2f. Spearman ρ = %.2f (p = %.2f). Class agreement %.0f%%. The inventory is more fossil in %d of %d cells.",
       nrow(d), median(d$air), median(d$inv), ct$estimate, ct$p.value, 100 * mean(cls(d$air) == cls(d$inv)), sum(d$inv > d$air), nrow(d)))
   })
   output$t_inv <- renderDT({
@@ -837,7 +873,7 @@ server <- function(input, output, session) {
     ggplot(d, aes(pred, obs, colour = inv, shape = high)) + geom_abline(linetype = "22", colour = COL$ink2) +
       geom_hline(yintercept = median(s$slope, na.rm = TRUE), linetype = "13", colour = COL$ink2) +
       geom_point(size = 3, alpha = 0.85) + coord_equal(xlim = lim, ylim = lim, expand = TRUE) +
-      labs(subtitle = sprintf("dotted: observed median; %d off-scale slopes at the edge", sum(d$off[d$inv == "EPA gridded GHGI"]))) +
+      labs(subtitle = sprintf("dotted: observed median, %d off-scale slopes at the edge", sum(d$off[d$inv == "EPA gridded GHGI"]))) +
       scale_colour_manual(NULL, values = c(`EPA gridded GHGI` = COL$fossil, `GRA2PES v2.0beta` = "#eda100")) +
       scale_shape_manual("transect above 1 km AGL", values = c(`FALSE` = 16, `TRUE` = 17), labels = c("no", "yes")) +
       labs(x = "inventory-predicted ΔC2H6/ΔCH4 (STILT)", y = "observed transect ΔC2H6/ΔCH4 (mol/mol)") + theme_app()
@@ -880,7 +916,7 @@ server <- function(input, output, session) {
                           labels = c("in the lower half of the mixed layer (adds to the footprint)", "above it"), drop = FALSE) +
       coord_denver(xl, yl) + guides(colour = guide_legend(override.aes = list(size = 3))) +
       labs(x = NULL, y = NULL, caption = basemap_credit("region"),
-           subtitle = sprintf("%s, transect %d: %.2g h back (%s UTC); %d%% of the drawn particles in the footprint layer",
+           subtitle = sprintf("%s, transect %d: %.2g h back (%s UTC), %d%% of the drawn particles in the footprint layer",
                               FLIGHT_LABEL(s$flight), s$leg, mb / 60, format(t_air, "%d %b %H:%M"), round(100 * mean(now$in_foot)))) +
       theme_app() + theme(panel.grid = element_blank())
     g

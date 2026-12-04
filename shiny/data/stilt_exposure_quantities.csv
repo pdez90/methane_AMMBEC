@@ -1,17 +1,17 @@
 "quantity","value"
 "median f_og_stilt (all legs)",0.274
-"median f_og_stilt (legs < 1 km)",0.274
-"max f_og_stilt",0.725
-"median f_og_stilt with basin O&G x2",0.43
-"median f_djbcore_stilt",0.146
-"median predicted fossil share (og+dist)/total",0.42
-"median predicted slope",0.0438
+"median f_og_stilt (legs < 1 km)",0.278
+"max f_og_stilt",0.742
+"median f_og_stilt with basin O&G x2",0.429
+"median f_djbcore_stilt",0.149
+"median predicted fossil share (og+dist)/total",0.393
+"median predicted slope",0.0411
 "median observed slope",0.0252
-"median observed/predicted dCH4",3.48
-"median |aircraft - HRRR| wind direction (deg)",27.5
+"median observed/predicted dCH4",3.83
+"median |aircraft - HRRR| wind direction (deg)",27
 "legs with foot_sum = 0 (receptor above the mixed layer)",0
-"v2: median predicted fossil share (og+postmeter)/total",0.464
-"v2: median predicted waste share",0.363
-"v2: median predicted slope",0.0476
-"v2: median observed/predicted dCH4",1.85
-"v2: median predicted/EPA-predicted dCH4",1.77
+"v2: median predicted fossil share (og+postmeter)/total",0.47
+"v2: median predicted waste share",0.337
+"v2: median predicted slope",0.048
+"v2: median observed/predicted dCH4",1.93
+"v2: median predicted/EPA-predicted dCH4",1.76
