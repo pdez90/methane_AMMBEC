@@ -265,7 +265,8 @@ S("the median fossil fraction ranges from 22 to 31%, including 22% at the adopte
   "the median fossil fraction ranges from 23 to 32%, including 23% at the adopted 20 ppb threshold; it stays at 23 to 24% from 5 to 20 ppb and at 25 to 32% from 25 to 50 ppb", "S4 panel")
 S("its fossil fraction remains within 32-36% from 5 to 50 ppb", "its fossil fraction remains within 33-37% from 5 to 50 ppb", "S4 13 July")
 S("the estimate for 10 July L1 falls from about 21% to 0% as", "the estimate for 10 July L1 falls from about 22% to 0-2% as", "S4 10 July")
-S("rises from about 21% to 30-33% as", "rises from about 21% to 31-33% as", "S4 3 July")
+S("rises from about 21% to 30-33% as its contributing transects drop from five to two or three above 20 ppb",
+  "rises from about 21% with five contributing transects (5 to 15 ppb) to 24% with three at 20 ppb and 31 to 33% with two or three from 25 to 50 ppb", "S4 3 July")
 S("remains between 0.011 and 0.022 mol mol-1 across thresholds of 5-75 ppb", "remains between 0.011 and 0.023 mol mol-1 across thresholds of 5-75 ppb", "S4 basin")
 S("The median falls to 0.006 mol mol−1 only at the highest threshold, 100 ppb, when just four flights remain.",
   "The median falls to 0.002 mol mol−1 only at the highest threshold, 100 ppb, when just six flights remain.", "S4 basin 100")
@@ -365,7 +366,8 @@ M("(ρ = -0.04 between the transect slope and the modeled basin share", "(ρ = -
 M("median transect ethane-to-methane slopes of 0.045 (EPA)", "median transect ethane-to-methane slopes of 0.041 (EPA)", "4.3 STILT slope")
 M("but only a median 32% of the footprint-weighted enhancement, with oil and gas at 46%", "but only a median 34% of the footprint-weighted enhancement, with oil and gas at 46%", "4.3 STILT shares")
 M("(Spearman ρ = -0.05 and -0.23 between observed and predicted slopes)", "(Spearman ρ = -0.03 and -0.17 between observed and predicted slopes)", "4.3 STILT rho")
-M("attribute roughly 26 to 42% of the predicted urban enhancement", "attribute roughly 27 to 43% of the predicted urban enhancement", "limitations STILT")
+M("attribute roughly 26 to 42% of the predicted urban enhancement to basin oil and gas",
+  "attribute a median 27% of the predicted urban enhancement to basin oil and gas, or 43% if basin oil-and-gas emissions are doubled", "limitations STILT")
 S("basin oil and gas accounts for a median 26% of the predicted urban enhancement (range 15 to 72%; 17% from the basin north of 40.05°N), or 42% if basin oil-and-gas emissions are doubled. "
   "Waste accounts for 42%, distribution and post-meter gas for 12% and livestock for 10%. As with the cone, the observed transect slope is uncorrelated with fOG (Spearman ρ = -0.04, p = 0.86, n = 28; "
   "ρ = 0.11 for the 22 transects below 1 km) and with the share from the basin north of 40.05°N (ρ = 0.32, p = 0.09). The median inventory-predicted slope is 0.045 mol mol−1",
@@ -414,6 +416,28 @@ M("(i.e., as ethane-poor as the gas delivered to East Coast cities)", "(approach
 
 # ---- SI title as in the main text ---------------------------------------------------------------------------
 S("Airborne ethane reveals biogenic-dominated urban methane in Denver", "Airborne ethane reveals biogenic-dominated methane in Denver", "SI title")
+# ---- third review, 4 Dec: wording and accuracy of methods and results ----
+M("all 38 urban transects flown below 1 km above ground lay inside the boundary layer measured along the track",
+  "all 38 urban transects flown below 1 km above ground that had a retrieval along the track lay inside the boundary layer measured there", "2.4 transects with a retrieval")
+M("urban transects on the 7 flights with archived HRRR meteorology", "urban transects on the seven flights with archived HRRR meteorology", "4.2 STILT count style")
+M("it comes from a single ground lidar about 40 km from the urban core",
+  "it comes from a ground-based lidar (for 12 July L1, a single lidar about 40 km from the urban core)", "limitations ground lidar")
+M("that share is slightly above the 39%", "that share is above the 39%", "3.3 implied share")
+M("This allocation is intended as a qualitative check, alone. It does not rely on a transport model or combination of estimators and leverages only on the primary",
+  "This allocation is intended only as a qualitative check. It does not rely on a transport model or a combination of estimators and uses only the primary", "3.5 wording")
+M("the relationship is exploratory, only", "the relationship is only exploratory", "4.2 wording")
+M("The three flights that reach 50%, 5, 8, and 10 July L1, belong to low-correlation flights",
+  "The three flights whose intervals reach 50%, 5, 8 and 10 July L1, are low-correlation flights", "4.1 wording")
+S("The flight-coincident Doppler-lidar mixing heights are listed, but are not used in the analysis.",
+  "The flight-coincident Doppler-lidar mixing heights are listed for reference. They enter only the sensitivity tests and the single-transect rates of section S11, not the enhancement-ratio results.", "S1.1.2 mixing height use")
+S("11 placed the entire city upwind, 9 spanned at least 80% of its width, five provided adequate vertical coverage",
+  "Of these, 11 placed the entire city upwind, 9 spanned at least 80% of its width, 5 provided adequate vertical coverage", "S1.2 numerals")
+S("so that repeats are not counted as independent measurements",
+  "so that each second carries the block mean rather than a reading carried forward", "S2.1 averaging")
+S("and the York slope is 15% lower", "and the York slope is 15% lower in the basin and 20% lower inside the box", "S2.2 analyzer")
+S("96% of those lie inside the boundary layer (section S1.1)", "96% of those lie inside the boundary layer (main text, section 2.4)", "S3 reference")
+S("Four flights yield consistently low fossil fractions across all background settings:", "Four flights vary least across the background settings:", "S4 sweep wording")
+
 
 # ---- SI tables ----------------------------------------------------------------------------------------------
 t3 = si.tables[2]
