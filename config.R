@@ -176,6 +176,16 @@ SOURCE_C2H6_CH4 <- 0.102
 # Set METHANE_FOSSIL_ESTIMATOR=pooled to reproduce the submitted numbers. The
 # verification file (scripts/verify_paper_values.R) pins expectations per estimator.
 FOSSIL_ESTIMATOR <- Sys.getenv("METHANE_FOSSIL_ESTIMATOR", unset = "within")
+
+# ETHANE TIME ALIGNMENT (adopted 4 Dec 2026, S. Brown). CH4 (Picarro G2401-m) and C2H6 (Aeris)
+# sample through separate lines; cross-correlation of strong co-enhancements on level flight puts
+# the ethane record 1 s AHEAD of methane (median of the 13 flights with a well-defined peak,
+# script 69). read_icartt() therefore shifts C2H6_ppb of every Twin Otter file by ETHANE_LAG_S
+# seconds (out[t] = x[t + k]; k = -1 moves each ethane value 1 s later) before any other step,
+# so every result is computed on aligned records. METHANE_ETHANE_LAG_S=0 reproduces the
+# unaligned analysis. Scripts 66, 67 and 69 estimate or sweep the lag themselves and read the
+# raw records; script 110 exports the archive as distributed.
+ETHANE_LAG_S <- as.integer(Sys.getenv("METHANE_ETHANE_LAG_S", unset = "-1"))
 if (!FOSSIL_ESTIMATOR %in% c("within", "pooled"))
   stop("METHANE_FOSSIL_ESTIMATOR must be 'within' or 'pooled', got: ", FOSSIL_ESTIMATOR)
 

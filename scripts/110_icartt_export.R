@@ -42,7 +42,7 @@ for (p in list_flights(DATA_DIR)) {
                uncertainty = if (i + 1 <= length(unc)) unc[i + 1] else "", stringsAsFactors = FALSE) }))
   vars[[fl]] <- rbind(data.frame(flight = fl, variable = trimws(strsplit(hdr[9], ",")[[1]][1]), units = "seconds",
                                  description = "Start time in UTC seconds since midnight", uncertainty = if (length(unc)) unc[1] else "", stringsAsFactors = FALSE), vv)
-  ic <- read_icartt(p); d <- ic$data
+  ic <- read_icartt(p, c2h6_lag_s = 0); d <- ic$data   # the archive as distributed
   g <- function(key) sub(paste0("^", key, ":\\s*"), "", grep(paste0("^", key, ":"), hdr, value = TRUE)[1])
   idx[[fl]] <- data.frame(flight = fl, file = basename(p), header_lines = nh, n_records = nrow(d), n_variables = nv + 1,
     start_utc = format(min(d$timestamp), "%Y-%m-%d %H:%M:%S"), end_utc = format(max(d$timestamp), "%Y-%m-%d %H:%M:%S"),

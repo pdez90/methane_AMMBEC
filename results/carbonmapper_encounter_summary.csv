@@ -1,7 +1,7 @@
 "criterion","class","n_encounters","n_flights","n_samples","median_slope","min_slope","max_slope","median_r","median_fossil_pct","n_ethane_poor","n_ethane_rich"
-"relaxed","landfill",5,4,253,0.0172,-0.0125,0.0963,0.14,17,2,1
-"strict","landfill",3,2,123,-8e-04,-0.0033,0.1128,-0.04,-1,2,1
-"relaxed","oil_and_gas",24,7,1284,0.0416,-0.0231,0.2213,0.7,40,3,16
-"strict","oil_and_gas",4,4,61,0.0408,0.0254,0.0503,0.58,40,0,3
-"strict","no linked source (control)",9,9,3831,0.0266,0.0064,0.0813,0.66,26,1,4
-"relaxed","no linked source (control)",9,9,2765,0.0271,0.0086,0.0802,0.56,27,1,4
+"relaxed","landfill",5,4,253,0.0212,-0.013,0.0941,0.26,21,2,2
+"strict","landfill",3,2,123,3e-04,-0.0054,0.1066,0.01,0,2,1
+"relaxed","oil_and_gas",24,7,1284,0.0396,-0.0128,0.1833,0.68,38,3,15
+"strict","oil_and_gas",4,4,61,0.0511,0.0288,0.0583,0.63,50,0,3
+"strict","no linked source (control)",9,9,3831,0.0274,0.0062,0.0828,0.68,27,1,4
+"relaxed","no linked source (control)",9,9,2765,0.0333,0.0113,0.0794,0.56,33,0,5

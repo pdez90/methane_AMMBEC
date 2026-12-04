@@ -1,0 +1,437 @@
+#!/usr/bin/env python3
+"""121_time_alignment_edits.py -- ethane and methane time-aligned in every analysis (S. Brown), in red.
+
+The ethane record is shifted 1 s later (config.R ETHANE_LAG_S = -1) before transect selection,
+background, gating and every fit. This script updates every number of the main text and the SI
+that the aligned run changed, rewrites the alignment text (sections 2.1, 3.3 and S4.1), refills
+the affected tables and swaps the regenerated figures. Only the changed characters are marked
+red. Each new number is read from the pipeline's outputs and checked here before it is written.
+
+Run: python3 scripts/121_time_alignment_edits.py MAIN_IN SI_IN MAIN_OUT SI_OUT --outputs OUT_DIR
+"""
+import sys, csv, re, zipfile, argparse, difflib, statistics as st
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
+import docx
+import docx_edit_lib as L, docx_ops as O
+from docx_tc import tc_text, _replace_once
+
+ap = argparse.ArgumentParser()
+for k in ("main_in", "si_in", "main_out", "si_out"): ap.add_argument(k)
+ap.add_argument("--outputs", required=True)
+a = ap.parse_args(); OUT = Path(a.outputs)
+rd = lambda f: list(csv.DictReader(open(OUT / f)))
+num = lambda x: None if x in ("", "NA", "Inf", "-Inf") else float(x)
+def check(label, got, exp):
+    if got != exp: sys.exit(f"value check failed, {label}: got {got!r}, expected {exp!r}")
+
+# ======================================================================================
+# numbers from the aligned run
+# ======================================================================================
+FL = ["20240703_R0_L1", "20240703_R0_L2", "20240705_R0_L1", "20240708_R0_L1", "20240709_R0",
+      "20240710_R0_L1", "20240712_R0_L1", "20240713_R0_L1", "20240713_R0_L2"]
+LAB = ["2024-07-03 (L1)", "2024-07-03 (L2)", "2024-07-05 (L1)", "2024-07-08 (L1)", "2024-07-09",
+       "2024-07-10 (L1)", "2024-07-12 (L1)", "2024-07-13 (L1)", "2024-07-13 (L2)"]
+T1 = {r["Flight"]: r for r in rd("table1.csv")}
+T1F = {r["flight"]: r for r in rd("table1_full.csv")}
+ff = [int(T1F[f]["fossil_pct"]) for f in FL]
+check("Table 1 fossil %", ff, [24, 0, 8, 13, 35, 9, 22, 36, 32])
+check("median", st.median(ff), 22)
+check("Table 1 intervals", [T1[f]["Fossil_pct_CI"] for f in FL],
+      ["24 [21-25]", "0 [0-15]", "8 [5-100]", "13 [0-100]", "35 [25-40]", "9 [4-61]", "22 [21-31]", "36 [12-42]", "32 [0-41]"])
+sl = [float(T1F[f]["ethane_slope"]) for f in FL]
+check("flight slopes median/min/max", (round(st.median(sl), 3), round(min(sl), 3), round(max(sl), 3)), (0.022, -0.002, 0.037))
+check("Fig 3 slopes", (round(float(T1F["20240710_R0_L1"]["ethane_slope"]), 3), round(float(T1F["20240713_R0_L1"]["ethane_slope"]), 3)), (0.009, 0.037))
+
+BS = {round(float(r["beta_source"]), 4): r for r in rd("beta_sensitivity.csv")}
+BE = rd("beta_breakeven.csv")[0]; check("break-even", round(float(BE["beta_breakeven"]), 3), 0.045)
+TE = {r["case"]: r for r in rd("two_endmember_flights.csv")}
+g = lambda k: [r for c, r in TE.items() if c.startswith(k)][0]
+check("two-endmember medians", (g("DJB only, assumed lean")["median_fossil_pct"], g("DJB only, 2024 ARC")["median_fossil_pct"],
+      g("lowest published")["median_fossil_pct"], g("distribution only, DENVER")["median_fossil_pct"],
+      g("inventory-weighted, DENVER delivered gas, DJB 0.0813")["median_fossil_pct"],
+      g("inventory-weighted, DENVER delivered gas (PSCo Jun-Jul 2024), DJB assumed lean")["median_fossil_pct"]),
+      ("37", "28", "22", "20", "22", "24"))
+check("lean 0.061 majority flights", g("DJB only, assumed lean")["n_majority"], "3")
+check("0.0813 most fossil flight", g("DJB only, 2024 ARC")["20240713_R0_L1"], "45")
+check("East Coast at inventory weighting, 0.061", (g("inventory-weighted, other-cities delivered gas (high)")["median_fossil_pct"],
+      g("inventory-weighted, other-cities delivered gas (low)")["median_fossil_pct"]), ("50", "69"))
+EC = {(r["beta_dist"], r["beta_djb"]): round(float(r["p_dist_breakeven"]), 2) for r in rd("two_endmember_breakeven_eastcoast.csv")}
+check("East Coast break-even shares", [EC[(d, b)] for b in ("0.061", "0.0813", "0.102") for d in ("0.0187", "0.0367")],
+      [0.38, 0.66, 0.58, 0.82, 0.69, 0.87])
+FLR = {r["flight"]: r for r in rd("two_endmember_floor_flights.csv")}
+check("transect floors", [round(float(FLR[f]["beta_eff_floor"]), 3) for f in ("20240703_R0_L1", "20240709_R0", "20240713_R0_L1", "20240713_R0_L2")],
+      [0.024, 0.040, 0.044, 0.041])
+check("floor shares 13 Jul L1", [round(100 * float(FLR["20240713_R0_L1"][k])) for k in ("p_dist_max_0.061_ec_lo", "p_dist_max_0.061_ec_hi",
+      "p_dist_max_0.0813_ec_lo", "p_dist_max_0.0813_ec_hi")], [40, 70, 60, 84])
+BSM = rd("basin_summary.csv")[0]; check("basin screened median", round(float(BSM["screened_median"]), 3), 0.032)
+check("implied og share", round(100 * float(BSM["implied_og_share_using_ARC"])), 39)
+BIR = {r["og_share"]: float(r["implied_beta_source"]) for r in rd("basin_implied_source_ratio.csv")}
+check("implied source ratio at 0.5", round(BIR["0.5"], 3), 0.064)
+check("conditional median at 0.064", round(100 * st.median(sl) / BIR["0.5"]), 35)
+QC = {r["flight"]: r for r in rd("qc_robustness.csv")}
+check("QC column", [QC[f]["fossil_QC"] for f in FL], ["24", "11", "8", "0", "35", "8", "22", "36", "33"])
+check("QC ground column", [QC[f]["fossil_QC_ground"] for f in FL], ["24", "0", "8", "0", "35", "9", "22", "29", "41"])
+check("QC medians", (st.median(int(QC[f]["fossil_QC"]) for f in FL), st.median(int(QC[f]["fossil_QC_ground"]) for f in FL)), (22, 22))
+AL = {r["flight"]: r for r in rd("background_aloft_sensitivity.csv")}
+al = [AL[f]["fossil_pct_aloft"] for f in FL if AL[f]["fossil_pct_aloft"] != "NA"]
+check("aloft fractions", al, ["22", "0", "15", "28", "36", "12", "42", "46"])
+check("aloft medians", (st.median(int(x) for x in al), st.median(int(AL[f]["fossil_pct_aloft_p05"]) for f in FL if AL[f]["fossil_pct_aloft_p05"] != "NA")), (25, 29))
+BM = {r["flight"]: r for r in rd("background_mode_sensitivity.csv")}
+check("track background", [BM[f]["fossil_pct_track"] for f in FL], ["29", "0", "8", "0", "33", "17", "23", "42", "41"])
+GS = rd("background_grid_summary.csv"); gm = [float(r["median_fossil_pct"]) for r in GS]
+check("grid range", (min(gm), max(gm), sum(v <= 26 for v in gm)), (19.0, 36.0, 23))
+WF = [r for r in rd("wind_fossil.csv") if r["fossil_pct"] != "NA"]
+xs = [float(r["pct_from_NE"]) for r in WF]; ys = [float(r["fossil_pct"]) for r in WF]
+mx, my = st.mean(xs), st.mean(ys)
+rw = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / (sum((x - mx) ** 2 for x in xs) * sum((y - my) ** 2 for y in ys)) ** 0.5
+check("wind r", round(rw, 2), 0.45)
+SA = rd("source_attribution.csv")
+fo = st.median(float(r["E_fossil_t_hr"]) for r in SA); bi = st.median(float(r["E_biogenic_t_hr"]) for r in SA)
+check("attribution", (round(fo, 1), round(bi, 1), round(100 * fo / (fo + bi))), (2.0, 4.7, 30))
+NEI = rd("source_attribution_nei.csv")[0]; check("NEI bar", (NEI["E_total_t_hr"], NEI["fossil_pct"]), ("12.6", "30"))
+V2 = {r["hotspot_id"]: r for r in rd("v2_pointsource_summary.csv")}
+check("Metro crossings", (V2["3"]["Q_bio_median"], V2["3"]["ratio_bio_over_v2waste_median"], V2["1"]["Q_bio_median"]), ("0.54", "1.39", "0.06"))
+DW = {(r["level"], r["band"].split(" ")[0]): r for r in rd("downwind_leg_0709_fits.csv")}
+check("9 July transect", (DW[("low", "box")]["fossil_pct_slope"], DW[("low", "south")]["fossil_pct_slope"], DW[("low", "north")]["fossil_pct_slope"],
+      round(float(DW[("low", "south")]["slope_york"]), 3), round(float(DW[("low", "north")]["slope_york"]), 3),
+      round(float(DW[("high", "box")]["slope_york"]), 3), DW[("high", "box")]["r"]), ("37", "31", "32", 0.032, 0.033, 0.044, "0.9"))
+ES = {r["flight"]: r for r in rd("ethane_precision_sensitivity.csv")}
+check("precision medians", (round(st.median(float(ES[f]["fossil_pct_sy_empirical"]) for f in FL)), round(st.median(float(ES[f]["fossil_pct_sy0.5"]) for f in FL))), (22, 22))
+SM = rd("spatial_match_summary.csv")
+check("spatial match", (SM[0]["aircraft_median_ff"], SM[0]["aircraft_median_ff_lo_hi"], SM[1]["spearman_rho_per_inventory_cell"]), ("0.365", "0.34 to 0.46", "0.48"))
+
+main = docx.Document(a.main_in); si = docx.Document(a.si_in)
+
+# ======================================================================================
+# edit helpers: only the characters that change are replaced (and coloured red)
+# ======================================================================================
+TOK = re.compile(r"-?\d+(?:[.,]\d+)*|[A-Za-z]+|\s+|.", re.S)
+def ED(d, old, new, label, count=1):
+    paras = [p for p in L.all_paragraphs(d) if old in tc_text(p)]
+    n = sum(tc_text(p).count(old) for p in paras)
+    if n != count: sys.exit(f"{label}: anchor found {n}x, expected {count}x: {old[:100]!r}")
+    to, tn = TOK.findall(old), TOK.findall(new)
+    po = [0]; [po.append(po[-1] + len(t)) for t in to]
+    pn = [0]; [pn.append(pn[-1] + len(t)) for t in tn]
+    ops = [op for op in difflib.SequenceMatcher(None, to, tn, autojunk=False).get_opcodes() if op[0] != "equal"]
+    for p in paras:
+        start = 0
+        for _ in range(tc_text(p).count(old)):
+            base = tc_text(p).find(old, start)
+            for tag, i1, i2, j1, j2 in reversed(ops):
+                o, nw = old[po[i1]:po[i2]], new[pn[j1]:pn[j2]]
+                _replace_once(p, o, nw, label, at=base + po[i1])
+            if tc_text(p)[base:base + len(new)] != new: sys.exit(f"{label}: edit did not produce the new text")
+            start = base + len(new)
+M = lambda old, new, label, count=1: ED(main, old, new, "main " + label, count)
+S = lambda old, new, label, count=1: ED(si, old, new, "SI " + label, count)
+
+# ======================================================================================
+# MAIN TEXT
+# ======================================================================================
+M("over nine flights was 21% (0 to 35%), or 19 to 26% across reference endmembers",
+  "over nine flights was 22% (0 to 36%), or 20 to 28% across reference endmembers", "abstract")
+M("The Picarro record has a native resolution of about 2.5 s on a 1-s grid while the Aeris has a time resolution of 1 s.",
+  "The Picarro record has a native resolution of about 2.5 s on a 1-s grid while the Aeris has a time resolution of 1 s. "
+  "Because the two analyzers sample through separate lines, the ethane record was shifted 1 s later to align it with methane (section 3.3).", "2.1 alignment")
+M("increases the campaign-median fossil fraction from 21% to 25%", "increases the campaign-median fossil fraction from 22% to 25%", "3.2 aloft")
+M("yields a campaign median of 22%. Varying", "yields a campaign median of 23%. Varying", "3.2 track")
+M("yields campaign medians of 18-33% (section S4, Figure S8)", "yields campaign medians of 19-36% (section S4, Figure S8)", "3.2 sweep")
+M("the campaign median stays between 18 and 33% over", "the campaign median stays between 19 and 36% over", "3.3 threshold")
+M("Methane and ethane are measured by separate analyzers, so we also tested the time alignment of the two records. Specifically, ethane leads methane by about 1 s; "
+  "correcting for this changes the campaign median fossil fraction from 21 to 22%, and no flight becomes majority fossil for any shift between -5 and +5 s (section S4.1, Figure S9).",
+  "Methane and ethane are measured by separate analyzers, so we aligned the two records in time. Cross-correlation shows that the ethane record leads methane by about 1 s, "
+  "so the ethane record was shifted 1 s later before every analysis. Without this alignment the campaign median fossil fraction would be 21% rather than 22%, "
+  "and no flight becomes majority fossil for any shift between -5 and +5 s (section S4.1, Figure S9).", "3.3 alignment")
+M("falls below 0.042 mol mol−1. All published", "falls below 0.045 mol mol−1. All published", "3.3 break-even")
+M("ranged from 19 to 26% fossil for the regional basin values and reached at most 35% under",
+  "ranged from 20 to 28% fossil for the regional basin values and reached at most 37% under", "3.3 two-endmember")
+M("ranging from approximately 62% to 91% for basin ratios of 0.0813 and 0.102 (44% to 77% under the assumed 0.061)",
+  "ranging from approximately 58% to 87% for basin ratios of 0.0813 and 0.102 (38% to 66% under the assumed 0.061)", "3.3 East Coast")
+M("(0.043-0.044 mol mol−1 on both 13 July flights)", "(0.041-0.044 mol mol−1 on both 13 July flights)", "3.3 floors")
+M("ratios of 0.020 to 0.035 mol mol−1 (the four flights", "ratios of 0.019 to 0.035 mol mol−1 (the four flights", "3.3 basin range")
+M("source ratio of approximately 0.063 mol mol−1 (section S5)", "source ratio of approximately 0.064 mol mol−1 (section S5)", "3.3 implied ratio")
+M("it remains above the 0.042 threshold", "it remains above the 0.045 threshold", "3.3 threshold 2")
+M("approximately 34% without changing", "approximately 35% without changing", "3.3 conditional")
+M("leaves the campaign median unchanged at 21% and changes two flights", "leaves the campaign median unchanged at 22% and changes two flights", "3.3 QC")
+M("the campaign median is unchanged (21%) and only 3 July L2 (0 to 9%) and 8 July L1 (17 to 0%)",
+  "the campaign median is unchanged (22%) and only 3 July L2 (0 to 11%) and 8 July L1 (13 to 0%)", "3.4 QC")
+M("inferred fossil fractions range from 0 to 35%, with a median of 21% (Figure 2", "inferred fossil fractions range from 0 to 36%, with a median of 22% (Figure 2", "4.1 range")
+M("ranges from 19 to 26%; an assumed lean basin ratio of 0.061 mol mol−1 would give 35%",
+  "ranges from 20 to 28%; an assumed lean basin ratio of 0.061 mol mol−1 would give 37%", "4.1 endmembers")
+M("compared with 0.021 mol mol−1 (-0.002 to 0.036) for the flights", "compared with 0.022 mol mol−1 (-0.002 to 0.037) for the flights", "4.1 car")
+M("its northern and southern halves each yielded 32%. These values closely match the 34% (25% to 39%)",
+  "its southern and northern halves yielded 31% and 32%. These values closely match the 35% (25% to 40%)", "4.1 9 July transect")
+M("13 July L1 (35%; 95% interval 12-42%), 9 July (34%; 25-39%) and 13 July L2 (34%; 0-42%)",
+  "13 July L1 (36%; 95% interval 12-42%), 9 July (35%; 25-40%) and 13 July L2 (32%; 0-41%)", "4.1 most fossil")
+M("campaign-median fossil fraction of 21% falls", "campaign-median fossil fraction of 22% falls", "4.1 median")
+M("and on 5 and 10 July L1 (8% each), when", "and on 5 and 10 July L1 (8% and 9%), when", "4.1 lowest")
+M("shows essentially no ethane relationship (slope = 0.003, r = 0.05)", "shows essentially no ethane relationship (slope = 0.004, r = 0.05)", "4.1 long transect")
+M("show no ethane relationship (slope = -0.0008, r = -0.04; section S8", "show no ethane relationship (slope = 0.0003, r = 0.01; section S8", "4.1 DADS")
+M("which alone would correspond to about 60% fossil", "which alone would correspond to about 61% fossil", "4.1 southbound")
+M("interval of 3-60% captures", "interval of 4-61% captures", "4.1 interval")
+M("on all four contributing transects (r = -0.35 to 0.23), so the flight’s 17% estimate",
+  "on all four contributing transects (r = -0.27 to 0.21), so the flight’s 13% estimate", "4.1 8 July")
+M("The median across the campaign is 21%; no flight-level point estimate reaches an even split at this calibration, and the highest, the first 13 July flight, is 35%.",
+  "The median across the campaign is 22%; no flight-level point estimate reaches an even split at this calibration, and the highest, the first 13 July flight, is 36%.", "Figure 2 caption")
+M("the 3 July L1 interval (23 to 26%)", "the 3 July L1 interval (21 to 25%)", "Figure 2 interval")
+M("(10 July L1, within-transect slope 0.008)", "(10 July L1, within-transect slope 0.009)", "Figure 3 slope 1")
+M("(13 July L1, slope 0.036)", "(13 July L1, slope 0.037)", "Figure 3 slope 2")
+M("varies substantially across the campaign (0 to 35%)", "varies substantially across the campaign (0 to 36%)", "4.2 range")
+M("(Pearson r = 0.46, p = 0.22, n = 9)", "(Pearson r = 0.45, p = 0.23, n = 9)", "4.2 wind r")
+M("among the three most fossil-influenced (35% and 34%)", "among the three most fossil-influenced (36% and 32%)", "4.2 13 July")
+M("and 9 July (34%) occurred", "and 9 July (35%) occurred", "4.2 9 July")
+M("yet fossil fractions were 8%.", "yet fossil fractions were 8% and 9%.", "4.2 5/10 July")
+M("(Spearman ρ = -0.23, p = 0.17, n = 36 transects)", "(Spearman ρ = -0.08, p = 0.62, n = 36 transects)", "4.2 cone rho")
+M("cluster around 0.011 to 0.046 mol mol−1 (interquartile range)", "cluster around 0.013 to 0.048 mol mol−1 (interquartile range)", "4.2 IQR")
+M("a combined 6.7 t/h, of which about 29% is fossil", "a combined 6.7 t/h, of which about 30% is fossil", "4.3 share")
+M("approximately 2.0 t CH4/h to municipal solid-waste landfills, 1.7 t CH4/h to domestic wastewater",
+  "approximately 1.9 t CH4/h to municipal solid-waste landfills, 1.6 t CH4/h to domestic wastewater", "4.3 subsectors")
+M("give a median biogenic rate of 0.50 t CH4/h, a median 1.3 times", "give a median biogenic rate of 0.54 t CH4/h, a median 1.4 times", "4.3 Metro")
+M("It assigns approximately 1.7 t CH4/h to metropolitan domestic wastewater", "It assigns approximately 1.6 t CH4/h to metropolitan domestic wastewater", "4.3 wastewater")
+M("the allocated top-down fossil share is approximately 29%", "the allocated top-down fossil share is approximately 30%", "4.3 fossil share")
+M("with the same 29% fossil share", "with the same 30% fossil share", "Figure 4 caption")
+M("ranges from 19 to 26%. At the adopted calibration of 0.102 mol mol-1, the median is 21%, with individual flights ranging from 0 to 35%. "
+  "At 0.0813 mol mol-1 the most fossil-influenced flight, 13 July L1, reaches 44%",
+  "ranges from 20 to 28%. At the adopted calibration of 0.102 mol mol-1, the median is 22%, with individual flights ranging from 0 to 36%. "
+  "At 0.0813 mol mol-1 the most fossil-influenced flight, 13 July L1, reaches 45%", "5 first paragraph")
+M("only for an effective endmember below 0.042 mol mol-1 (Figures S4-S5); an assumed lean basin ratio of 0.061 mol mol-1 gives 35%",
+  "only for an effective endmember below 0.045 mol mol-1 (Figures S4-S5); an assumed lean basin ratio of 0.061 mol mol-1 gives 37%", "5 break-even")
+M("(21% at the adopted 0.102 mol mol−1 calibration, 19 to 26% across", "(22% at the adopted 0.102 mol mol−1 calibration, 20 to 28% across", "5 comparison")
+M("(33 to 44% across these endmembers)", "(33 to 45% across these endmembers)", "5 most fossil")
+M("compared with 74-81% inferred from", "compared with 72-80% inferred from", "5 biogenic share")
+M("above the 19-26% campaign median", "above the 20-28% campaign median", "5 EPA")
+M("approximately three times the 21% median", "approximately three times the 22% median", "5 EPA 2")
+M("The campaign median is 19 to 26% fossil across", "The campaign median is 20 to 28% fossil across", "limitations 1")
+M("only for an effective endmember below 0.042 mol mol−1 (i.e.", "only for an effective endmember below 0.045 mol mol−1 (i.e.", "limitations 2")
+
+# Table 1, fossil column
+t1 = main.tables[0]
+for i, f in enumerate(FL, start=1):
+    check(f"Table 1 row {i}", t1.rows[i].cells[0].text.strip(), LAB[i - 1])
+    m_ = re.match(r"(\d+) \[(\d+)-(\d+)\]", T1[f]["Fossil_pct_CI"])
+    O.set_cell(t1.rows[i].cells[2], f"{m_.group(1)} [{m_.group(2)} to {m_.group(3)}]")
+
+# ======================================================================================
+# SI
+# ======================================================================================
+S("compared with 0.021 mol mol-1 (-0.002 to 0.036) for the aircraft", "compared with 0.022 mol mol-1 (-0.002 to 0.037) for the aircraft", "S2.2 car")
+S("but above the 0.042 mol mol-1 break-even of section S3", "but above the 0.045 mol mol-1 break-even of section S3", "S2.2 break-even")
+check("car-plume endmember median", round(100 * st.median(sl) / float({r["quantity"]: r["value"] for r in rd("arc_ground_summary.csv")}["fossil_type_ratio_median_window_urban"])), 40)
+S("the campaign median would be about 38%", "the campaign median would be about 40%", "S2.2 38%")
+S("3 July L2 rises from 0 to 9% because", "3 July L2 rises from 0 to 11% because", "S3 QC 1")
+S("8 July L1 falls from 17 to 0% under either mixing height, because its four weakly correlated transects (r = -0.35 to 0.23)",
+  "8 July L1 falls from 13 to 0% under either mixing height, because its four weakly correlated transects (r = -0.27 to 0.21)", "S3 QC 2")
+S("The campaign median is unchanged at 21% and no flight", "The campaign median is unchanged at 22% and no flight", "S3 QC 3")
+S("but the two 13 July flights move to 27 and 43%", "but the two 13 July flights move to 29 and 41%", "S3 QC 4")
+S("The campaign median is 21% in all three columns.", "The campaign median is 22% in all three columns.", "Table S3 caption")
+S("everywhere above βsource = 0.042 mol mol-1", "everywhere above βsource = 0.045 mol mol-1", "Figure S4 caption 1")
+S("for βsource above about 0.072 mol mol-1", "for βsource above about 0.073 mol mol-1", "Figure S4 caption 2")
+S("only when βsource falls to 0.042 mol mol-1", "only when βsource falls to 0.045 mol mol-1", "S3 break-even")
+S("lies above the 0.042 mol mol-1 break-even", "lies above the 0.045 mol mol-1 break-even", "S3 break-even 2")
+S("(the highest, 13 July L1, reaches 44% at 0.0813)", "(the highest, 13 July L1, reaches 45% at 0.0813)", "S3 0.0813")
+S("(median 35%, with three flights above 50%)", "(median 37%, with three flights above 50%)", "S3 0.061")
+S("the campaign median stays between 19 and 26% for every mixture with the basin ratios of 0.0813 and 0.102 (inventory-weighted mixture, p = 0.67, basin ratio 0.0813: 21%, "
+  "no flight above the halfway line; distribution gas alone: 19%) and between 19 and 35% with the assumed 0.061 (22% at the inventory weighting",
+  "the campaign median stays between 20 and 28% for every mixture with the basin ratios of 0.0813 and 0.102 (inventory-weighted mixture, p = 0.67, basin ratio 0.0813: 22%, "
+  "no flight above the halfway line; distribution gas alone: 20%) and between 20 and 37% with the assumed 0.061 (24% at the inventory weighting", "S3 Denver gas")
+S("once p exceeded 0.44 to 0.77 (assumed basin ratio 0.061), 0.62 to 0.88 (0.0813) or 0.72 to 0.91 (0.102), reaching 47 to 65% at the inventory weighting",
+  "once p exceeded 0.38 to 0.66 (assumed basin ratio 0.061), 0.58 to 0.82 (0.0813) or 0.69 to 0.87 (0.102), reaching 50 to 69% at the inventory weighting", "S3 East Coast")
+S("gives 0.024 (3 July L1), 0.039 (9 July), 0.044 (13 July L1) and 0.043 (13 July L2)", "gives 0.024 (3 July L1), 0.040 (9 July), 0.044 (13 July L1) and 0.041 (13 July L2)", "S3 floors")
+S("0.61 mol mol−1 on a 28-sample transect at 2.35 km on 13 July L2 (r = 0.29) and 1.17 on a 25-sample transect on 5 July L1 (r = 0.24)",
+  "3.6 mol mol−1 on a 19-sample transect on 8 July L1 (r = 0.12) and 1.12 on a 25-sample transect on 5 July L1 (r = 0.25)", "S3 steepest")
+S("(0.044 on 13 July L1 and 0.043 on 13 July L2)", "(0.044 on 13 July L1 and 0.041 on 13 July L2)", "S3 strongest floors")
+S("allow 41 to 72% of the fossil methane", "allow 40 to 70% of the fossil methane", "S3 floor shares 1")
+S("and 60 to 85% for a basin ratio", "and 60 to 84% for a basin ratio", "S3 floor shares 2")
+S("(slope = 0.003, r = 0.05). A second", "(slope = 0.004, r = 0.05). A second", "S3 10 July 1")
+S("gives 0.016 (r = 0.20)", "gives 0.020 (r = 0.25)", "S3 10 July 2")
+S("corresponding to fossil fractions of 3%, 16% and 60%", "corresponding to fossil fractions of 4%, 20% and 61%", "S3 10 July 3")
+S("(slope = -0.0008, r = -0.04; section S8), consistent", "(slope = 0.0003, r = 0.01; section S8), consistent", "S3 DADS")
+S("interval of 3 to 60% captures", "interval of 4 to 61% captures", "S3 interval")
+S("(r = -0.35 to 0.23), and on 5 July L1", "(r = -0.27 to 0.21), and on 5 July L1", "S3 8 July r")
+S("such as 13 July L1 (43 to 35%) and 8 July L1 (80 to 17%)", "such as 13 July L1 (43 to 36%) and 8 July L1 (80 to 13%)", "S3 estimators 1")
+S("such as 10 July L1 (0 to 8%)", "such as 10 July L1 (0 to 9%)", "S3 estimators 2")
+S("to 8% under the within-transect fit", "to 9% under the within-transect fit", "S3 Simpson 1")
+S("(pooled r = 0.49), falls to 17%.", "(pooled r = 0.49), falls to 13%.", "S3 Simpson 2")
+S("the median fossil fraction ranges from 22 to 31%, including 22% at the adopted 20 ppb threshold; it stays at 22 to 24% from 5 to 20 ppb and at 28 to 31% from 25 to 50 ppb",
+  "the median fossil fraction ranges from 23 to 32%, including 23% at the adopted 20 ppb threshold; it stays at 23 to 24% from 5 to 20 ppb and at 25 to 32% from 25 to 50 ppb", "S4 panel")
+S("its fossil fraction remains within 32-36% from 5 to 50 ppb", "its fossil fraction remains within 33-37% from 5 to 50 ppb", "S4 13 July")
+S("the estimate for 10 July L1 falls from about 21% to 0% as", "the estimate for 10 July L1 falls from about 22% to 0-2% as", "S4 10 July")
+S("rises from about 21% to 30-33% as", "rises from about 21% to 31-33% as", "S4 3 July")
+S("remains between 0.011 and 0.022 mol mol-1 across thresholds of 5-75 ppb", "remains between 0.011 and 0.023 mol mol-1 across thresholds of 5-75 ppb", "S4 basin")
+S("The median falls to 0.006 mol mol−1 only at the highest threshold, 100 ppb, when just four flights remain.",
+  "The median falls to 0.002 mol mol−1 only at the highest threshold, 100 ppb, when just six flights remain.", "S4 basin 100")
+S("The 21% campaign median reported", "The 22% campaign median reported", "S4 limits 1")
+S("the fixed panel gives 22 to 24% at thresholds up to 20 ppb and 28 to 31% above", "the fixed panel gives 23 to 24% at thresholds up to 20 ppb and 25 to 32% above", "S4 limits 2")
+S("rather than establishing 21% as a precise", "rather than establishing 22% as a precise", "S4 limits 3")
+S("The resulting fossil fractions are 29, 0, 8, 0, 32, 16, 22, 41 and 43%", "The resulting fossil fractions are 29, 0, 8, 0, 33, 17, 23, 42 and 41%", "S4 track 1")
+S("The campaign median changes from 21% to 22%, and no flight", "The campaign median changes from 22% to 23%, and no flight", "S4 track 2")
+S("on 8 July L1 (17 to 0%) and the two 13 July flights (35 to 41% and 34 to 43%)", "on 8 July L1 (13 to 0%) and the two 13 July flights (36 to 42% and 32 to 41%)", "S4 track 3")
+S("The fossil fractions become 22, 0, 15, 28, 35, 12, 42 and 46%", "The fossil fractions become 22, 0, 15, 28, 36, 12, 42 and 46%", "S4 aloft 1")
+S("rises from 21% to 25% (29%", "rises from 22% to 25% (29%", "S4 aloft 2")
+S("10 July L1 moves from 8 to 12%", "10 July L1 moves from 9 to 12%", "S4 aloft 3")
+S("bracketing the campaign median (21 to 29%; the sweep below widens this to 18 to 33%)", "bracketing the campaign median (22 to 29%; the sweep below widens this to 19 to 36%)", "S4 aloft 4")
+S("The campaign median stays between 18 and 33% over the 45 settings (22 to 26% with a constant background) and is at or below 26% in 27 of them; "
+  "windows wider than the paper's with percentiles up to 10% give 18 to 29%, whereas windows of 120 to 180 samples with the same percentiles give 27 to 33%",
+  "The campaign median stays between 19 and 36% over the 45 settings (22 to 26% with a constant background) and is at or below 26% in 23 of them; "
+  "windows wider than the paper's with percentiles up to 10% give 19 to 30%, whereas windows of 120 to 180 samples with the same percentiles give 25 to 36%", "S4 grid")
+S("9 July (29-38%)", "9 July (28-39%)", "S4 grid flights 1")
+S("8 July L1 spans 0-100%, 5 July L1 spans 0-26%", "8 July L1 spans 13-100%, 5 July L1 spans 0-27%", "S4 grid flights 2")
+S("and 10 July L1 spans 0-25%", "and 10 July L1 spans 0-26%", "S4 grid flights 3")
+S("span 10-35% and 21-46%", "span 11-37% and 24-46%", "S4 grid flights 4")
+S("retain just 50-186 samples above", "retain just 22-186 samples above", "S4 grid 8 July 1")
+S("distributed across three or four transects", "distributed across two to four transects", "S4 grid 8 July 2")
+S("(r = -0.35 to 0.23; section S3)", "(r = -0.27 to 0.21; section S3)", "S4 grid 8 July 3")
+# S4.1: the alignment is now applied
+S("on separate sample lines, and our processing applies no relative lag correction between them.",
+  "on separate sample lines, so we estimated their relative offset and corrected for it.", "S4.1 1")
+S("at zero shift the procedure reproduces Table 1 on all nine flights.", "at the adopted -1 s shift the procedure reproduces Table 1 on all nine flights.", "S4.1 2")
+S("is 0.032 at zero shift)", "is 0.032 at the adopted -1 s shift)", "S4.1 3")
+S("The uncorrected alignment therefore lies within 2 percentage points of the best-aligned result (21 against 22%), and the adopted analysis is left uncorrected (Figure S9).",
+  "We therefore shift the ethane record 1 s later in every analysis of this study; without the shift the campaign median would be 21% rather than 22% (Figure S9).", "S4.1 4")
+S("gives a campaign median of 24% (largest per-flight change 7 points, on 8 July L1", "gives a campaign median of 22% (largest per-flight change 5 points, on 8 July L1", "S4.1 precision 1")
+S("and a stress value of 0.5 ppb gives 20%.", "and a stress value of 0.5 ppb gives 22%.", "S4.1 precision 2")
+S("the shaded band marks the estimated -1 s offset", "the shaded band marks the estimated and adopted -1 s offset", "Figure S9 caption 1")
+S("and the blue line marks the estimated -1 s offset", "and the blue line marks the estimated and adopted -1 s offset", "Figure S9 caption 2")
+S("with individual flight values ranging from 0.020 to 0.035", "with individual flight values ranging from 0.019 to 0.035", "S5 range")
+S("12 July L1 (0.112, r = 0.88) and 28 June (0.044, r = 0.82)", "12 July L1 (0.110, r = 0.86) and 28 June (0.045, r = 0.86)", "S5 single transects")
+S("implied fossil-source ratio of approximately 0.063 mol mol-1.", "implied fossil-source ratio of approximately 0.064 mol mol-1.", "S5 implied")
+S("remain above 0.042 mol mol-1, the endmember at which", "remain above 0.045 mol mol-1, the endmember at which", "S5 break-even")
+S("Using 0.063 mol mol-1 would raise that median to approximately 34%.", "Using 0.064 mol mol-1 would raise that median to approximately 35%.", "S5 conditional")
+S("the median aircraft fossil fraction is 34% (31-42% across the regional reference endmembers)", "the median aircraft fossil fraction is 37% (34-46% across the regional reference endmembers)", "S7.1 median")
+S("and 0.44 (p = 0.10) for v2.0beta", "and 0.48 (p = 0.07) for v2.0beta", "S7.1 rho")
+S("the slope is -0.0008 (r = -0.04), a campaign-specific", "the slope is 0.0003 (r = 0.01), a campaign-specific", "S8 DADS 1")
+S("gives -0.003 (r = -0.18; 16 samples)", "gives -0.005 (r = -0.32; 16 samples)", "S8 DADS 2")
+S("10 to 24 samples, slopes 0.025 to 0.050)", "10 to 24 samples, slopes 0.029 to 0.058)", "S8 oil and gas")
+S("(slopes of 0.024 to 0.066 where r is at least 0.7)", "(slopes of 0.024 to 0.086 where r is at least 0.7)", "S8 relaxed")
+S("give per-flight slopes of 0.006 to 0.081 (median 0.027)", "give per-flight slopes of 0.006 to 0.083 (median 0.027)", "S8 control")
+S("(Pearson r = 0.46, n = 9, not significant, p = 0.22)", "(Pearson r = 0.45, n = 9, not significant, p = 0.23)", "Figure S14 caption")
+S("(Spearman ⍴ = -0.23, p = 0.17) and with the basin exposure fraction (⍴ = 0.00); DJB-facing transects (angle at most 45°, n = 22) have a median slope of 0.028 mol mol−1 "
+  "against 0.022 for the rest (Wilcoxon p = 0.37). The six transects above 1 km above ground have the same median slope (0.025) as the 30 below. "
+  "The steepest transect slopes (0.61 on the second 13 July flight at 2.35 km and 1.17 on 5 July L1) come from weakly correlated transects (r = 0.29 and 0.24) "
+  "with fewer than 30 gated samples and are not evidence of ethane-rich air aloft.",
+  "(Spearman ⍴ = -0.08, p = 0.62) and with the basin exposure fraction (⍴ = 0.12); DJB-facing transects (angle at most 45°, n = 22) have a median slope of 0.028 mol mol−1 "
+  "against 0.024 for the rest (Wilcoxon p = 0.88). The six transects above 1 km above ground have a median slope of 0.023, against 0.028 for the 30 below. "
+  "The steepest transect slopes (3.6 on 8 July L1 and 1.12 on 5 July L1, both about 270 m above ground) come from weakly correlated transects (r = 0.12 and 0.25) "
+  "with fewer than 30 gated samples and are not evidence of ethane-rich air.", "S9 cone")
+S("the highest fossil fraction (35%)", "the highest fossil fraction (36%)", "Figure S17 caption")
+S("and their biogenic parts 0 to 2.63 t/h. Relative to the v2.0beta waste emissions in the fetch, the aircraft biogenic rate is 1.19 in the median",
+  "and their biogenic parts 0 to 2.64 t/h. Relative to the v2.0beta waste emissions in the fetch, the aircraft biogenic rate is 1.15 in the median", "S11 pooled")
+S("carries an ethane signal (slope 0.13)", "carries an ethane signal (slope 0.12)", "S11 8 July")
+S("give a median biogenic rate of 0.50 t/h (total 0.39 to 3.68 t/h), 1.30 times", "give a median biogenic rate of 0.54 t/h (total 0.39 to 3.68 t/h), 1.39 times", "S11 Metro")
+S("gives 0.50 t/h and 1.30 times.", "gives the same 0.54 t/h and 1.39 times.", "S11 Metro wind")
+S("0.85 t/h (2.14 times) at the wastewater complex", "0.85 t/h (2.1 times) at the wastewater complex", "S11 ground lidar")
+S("gave a slope of 0.032 (r = 0.88), or 32% fossil. That is indistinguishable from the 34% for", "gave a slope of 0.037 (r = 0.91), or 37% fossil. That is indistinguishable from the 35% for", "S12 sector")
+S("against 21% for the within-transect fit", "against 22% for the within-transect fit", "S13.1 1")
+S("The zero-intercept ratio gives 44, 39 and 39.5%", "The zero-intercept ratio gives 44, 39 and 40%", "S13.1 2")
+S("on 10 July L1 it moved from 39 to 55%", "on 10 July L1 it moved from 40 to 55%", "S13.1 3")
+S("the southern and northern halves of that stretch each give 0.033 (32%). That agrees with the 34% (25 to 39%)",
+  "the southern and northern halves of that stretch give 0.032 (31%) and 0.033 (32%). That agrees with the 35% (25 to 40%)", "S13.2 halves")
+S("(0.052; fitted slope 0.043, r = 0.89)", "(0.052; fitted slope 0.044, r = 0.90)", "S13.2 high pass")
+
+# ---- HRRR-STILT (script 64): same 112 receptors; all rerun (20 cached particle files belonged to other receptors) --
+SQ = {r["quantity"]: float(r["value"]) for r in rd("stilt_exposure_quantities.csv")}
+ST = {r["test"].strip(): r for r in rd("stilt_exposure_summary.csv")}
+SL = rd("stilt_exposure_legs.csv"); check("STILT transects", len(SL), 28)
+check("STILT receptors", len(rd("stilt_exposure_receptors.csv")), 112)
+fog = [float(r["og_basin"]) / float(r["total"]) for r in SL]
+sh = lambda k: round(100 * st.median(float(r[k]) / float(r["total"]) for r in SL))
+v2sh = lambda k: round(100 * st.median(float(r[k]) / float(r["v2_total"]) for r in SL))
+def q7(v, q):
+    v = sorted(v); h = (len(v) - 1) * q; lo = int(h); return v[lo] + (h - lo) * (v[min(lo + 1, len(v) - 1)] - v[lo])
+oe = [float(r["obs_over_pred"]) for r in SL]; ov = [float(r["obs_over_pred_v2"]) for r in SL]
+check("STILT basin shares", (round(100 * SQ["median f_og_stilt (all legs)"]), round(100 * min(fog)), round(100 * max(fog)), round(100 * SQ["median f_djbcore_stilt"]),
+      round(100 * SQ["median f_og_stilt with basin O&G x2"])), (27, 11, 73, 15, 43))
+check("STILT class shares", (sh("waste"), sh("ng_dist"), sh("livestock"), v2sh("v2_og"), v2sh("v2_waste"), v2sh("v2_ag")), (42, 12, 11, 45, 36, 14))
+t_ = lambda k: (ST[k]["rho"], ST[k]["p"])
+check("STILT rho", (t_("slope vs f_og_stilt (basin O&G share of predicted dCH4)"),
+      t_("slope vs DJB-core share (basin O&G north of 40.05 N)"), t_("slope vs inventory-predicted slope")[0], t_("slope vs GRA2PES v2.0beta-predicted slope")[0],
+      t_("observed vs predicted dCH4 (transport check)")), (("-0.16", "0.43"), ("0.21", "0.27"), "0.04", "-0.16", ("0.37", "0.052")))
+low = [r for r in rd("stilt_exposure_summary.csv") if r["test"].strip() == "same, legs < 1 km AGL"][0]; check("STILT rho < 1 km", low["rho"], "-0.08")
+check("STILT slopes", (round(SQ["median predicted slope"], 3), round(SQ["v2: median predicted slope"], 3), round(SQ["median observed slope"], 3)), (0.044, 0.048, 0.025))
+check("STILT ratios", (round(st.median(oe), 1), round(q7(oe, .25), 1), round(q7(oe, .75), 1), round(st.median(ov), 1), round(q7(ov, .25), 1), round(q7(ov, .75), 1),
+      round(SQ["v2: median predicted/EPA-predicted dCH4"], 1), round(SQ["median |aircraft - HRRR| wind direction (deg)"] + 1e-9)), (3.5, 1.9, 5.1, 1.8, 1.0, 2.7, 1.8, 28))
+M("(ρ = -0.04 between the transect slope and the modeled basin share", "(ρ = -0.16 between the transect slope and the modeled basin share", "4.2 STILT rho")
+M("median transect ethane-to-methane slopes of 0.045 (EPA)", "median transect ethane-to-methane slopes of 0.044 (EPA)", "4.3 STILT slope")
+M("but only a median 32% of the footprint-weighted enhancement, with oil and gas at 46%", "but only a median 36% of the footprint-weighted enhancement, with oil and gas at 45%", "4.3 STILT shares")
+M("(Spearman ρ = -0.05 and -0.23 between observed and predicted slopes)", "(Spearman ρ = 0.04 and -0.16 between observed and predicted slopes)", "4.3 STILT rho")
+M("attribute roughly 26 to 42% of the predicted urban enhancement", "attribute roughly 27 to 43% of the predicted urban enhancement", "limitations STILT")
+S("basin oil and gas accounts for a median 26% of the predicted urban enhancement (range 15 to 72%; 17% from the basin north of 40.05°N), or 42% if basin oil-and-gas emissions are doubled. "
+  "Waste accounts for 42%, distribution and post-meter gas for 12% and livestock for 10%. As with the cone, the observed transect slope is uncorrelated with fOG (Spearman ρ = -0.04, p = 0.86, n = 28; "
+  "ρ = 0.11 for the 22 transects below 1 km) and with the share from the basin north of 40.05°N (ρ = 0.32, p = 0.09). The median inventory-predicted slope is 0.045 mol mol−1",
+  "basin oil and gas accounts for a median 27% of the predicted urban enhancement (range 11 to 73%; 15% from the basin north of 40.05°N), or 43% if basin oil-and-gas emissions are doubled. "
+  "Waste accounts for 42%, distribution and post-meter gas for 12% and livestock for 11%. As with the cone, the observed transect slope is uncorrelated with fOG (Spearman ρ = -0.16, p = 0.43, n = 28; "
+  "ρ = -0.08 for the 22 transects below 1 km) and with the share from the basin north of 40.05°N (ρ = 0.21, p = 0.27). The median inventory-predicted slope is 0.044 mol mol−1", "S9 STILT 1")
+S("neither prediction tracks the observed transect-to-transect variation (ρ = -0.05 and -0.23). In the footprint-weighted v2.0beta, oil and gas is a median 46% of the predicted enhancement, waste 32% and agriculture 14%.",
+  "neither prediction tracks the observed transect-to-transect variation (ρ = 0.04 and -0.16). In the footprint-weighted v2.0beta, oil and gas is a median 45% of the predicted enhancement, waste 36% and agriculture 14%.", "S9 STILT 2")
+S("The observed and EPA-predicted enhancements are weakly related across transects (ρ = 0.32, p = 0.10). The HRRR transport direction at the receptors differs from the aircraft wind by a median of 27°",
+  "The observed and EPA-predicted enhancements are weakly related across transects (ρ = 0.37, p = 0.05). The HRRR transport direction at the receptors differs from the aircraft wind by a median of 28°", "S9 STILT 3")
+S("The observed enhancement is a median 3.3 times the EPA-predicted enhancement (interquartile range 2.0 to 4.8) and 1.9 times the v2.0beta-predicted enhancement (1.0 to 2.7); v2.0beta predicts a median 1.7 times",
+  "The observed enhancement is a median 3.5 times the EPA-predicted enhancement (interquartile range 1.9 to 5.1) and 1.8 times the v2.0beta-predicted enhancement (1.0 to 2.7); v2.0beta predicts a median 1.8 times", "S9 STILT 4")
+S("at roughly 26 to 42% of the urban enhancement in the EPA inventory", "at roughly 27 to 43% of the urban enhancement in the EPA inventory", "S9 STILT 5")
+
+# ---- SI tables ----------------------------------------------------------------------------------------------
+t3 = si.tables[2]
+for i, f in enumerate(FL, start=1):
+    check(f"Table S3 row {i}", t3.rows[i].cells[0].text.strip(), LAB[i - 1]); q = QC[f]
+    for j, v in ((1, q["fossil_full"]), (2, q["fossil_QC"]), (3, str(abs(int(q["delta"])))), (4, q["fossil_QC_ground"])): O.set_cell(t3.rows[i].cells[j], v)
+
+def flab(fl):
+    d = f"{fl[:4]}-{fl[4:6]}-{fl[6:8]}"; m_ = re.search(r"_(L\d)$", fl)
+    return f"{d} ({m_.group(1)})" if m_ else d
+B = sorted(rd("basin_ethane_methane.csv"), key=lambda r: -float(r["basin_ratio"]))
+rows = []
+for r in B:
+    ci = "n/a (one transect)" if r["ci_lo"] == "NA" else f"{float(r['ci_lo']):.4f} to {float(r['ci_hi']):.4f}"
+    rows.append([flab(r["flight"]), r["n_basin_legs"], r["n_legs_used"], r["n_points"], f"{float(r['basin_ratio']):.4f}", ci, f"{float(r['r']):.3f}",
+                 "yes" if r["usable"] == "TRUE" else "no"])
+assert len(rows) == 22 and sum(r[-1] == "yes" for r in rows) == 4
+O.do_table(si, 4, rows, None, "SI Table S5")
+
+t6 = si.tables[5]
+for i in range(1, len(t6.rows)):
+    lab = t6.rows[i].cells[0].text.strip()
+    if lab in LAB: O.set_cell(t6.rows[i].cells[6], T1F[FL[LAB.index(lab)]]["fossil_pct"])
+
+t8 = si.tables[7]
+for i, r in enumerate(SM, start=1):
+    check(f"Table S8 row {i}", t8.rows[i].cells[0].text.strip(), r["inventory"])
+    O.set_cell(t8.rows[i].cells[2], r["aircraft_median_ff"]); O.set_cell(t8.rows[i].cells[7], r["spearman_rho"])
+    O.set_cell(t8.rows[i].cells[8], f"{float(r['p_value']):.2f}")
+
+V = [r for r in rd("v2_pointsource_encounters.csv") if r["hotspot_in_fetch"] == "TRUE"]
+t10 = si.tables[9]; assert len(t10.rows) == len(V) + 1, (len(t10.rows), len(V))
+f2 = lambda x: "" if x in ("", "NA") else f"{float(x):.2f}"
+for i, r in enumerate(V, start=1):
+    check(f"Table S10 row {i}", (t10.rows[i].cells[0].text.strip(), t10.rows[i].cells[1].text.strip(), t10.rows[i].cells[2].text.strip()),
+          (flab(r["flight"]), r["leg_id"], r["hotspot_id"]))
+    O.set_cell(t10.rows[i].cells[8], f2(r["fossil_frac"])); O.set_cell(t10.rows[i].cells[9], f2(r["Q_bio_t_hr"]))
+
+FBT = rd("fixed_background_estimators_table.csv"); t12 = si.tables[11]
+for i, r in enumerate(FBT, start=1):
+    vals = list(r.values())
+    check(f"Table S12 row {i}", t12.rows[i].cells[0].text.strip(), vals[0])
+    for j in range(1, 5): O.set_cell(t12.rows[i].cells[j], vals[j])
+
+# ---- finish: chemistry subscripts, figures ----------------------------------------------------------------
+for d in (main, si):
+    ps = L.all_paragraphs(d); L.subscript_chem(ps); L.exponent_fix(ps)
+main.save(a.main_out); si.save(a.si_out)
+
+def media_in_order(path):
+    z = zipfile.ZipFile(path); x = z.read("word/document.xml").decode(); rels = z.read("word/_rels/document.xml.rels").decode(); out = []
+    for m_ in re.finditer(r'r:embed="(rId\d+)"', x):
+        t = re.search(r'Id="%s"[^>]*Target="([^"]+)"' % m_.group(1), rels) or re.search(r'Target="([^"]+)"[^>]*Id="%s"' % m_.group(1), rels)
+        out.append(t.group(1).split("/")[-1])
+    return out
+F = OUT / "figures"
+mm = media_in_order(a.main_out); assert len(mm) == 4, mm
+O.swap_figures(a.main_out, {mm[1]: F / "Fig2_source_mix.png", mm[2]: F / "Fig3_ethane_contrast.png", mm[3]: F / "Fig5_attribution.png"}, set(), "main Figures 2-4")
+sm = media_in_order(a.si_out); assert len(sm) == 19, sm
+SIF = {4: "FigS5_beta_sensitivity", 5: "FigS3b_two_endmember", 6: "FigS7_regression_comparison", 7: "FigS10_enh_threshold",
+       8: "FigS_background_grid", 9: "FigS_lag_sensitivity", 10: "FigS8_basin_ethane_trend", 12: "FigS13_spatial_match",
+       13: "FigS12_carbonmapper_encounters", 14: "FigS13_wind_fossil_rose", 15: "FigS11_wind_exposure", 16: "FigS_stilt_exposure",
+       17: "SI_perflight_maps", 18: "FigS14_v2_pointsource", 19: "FigS_downwind_leg_0709"}
+O.swap_figures(a.si_out, {sm[k - 1]: F / f"{v}.png" for k, v in SIF.items()}, set(), "SI Figures")
+print("wrote", a.main_out, "and", a.si_out)

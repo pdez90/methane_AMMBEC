@@ -447,3 +447,41 @@ mixing-height term and do not change.
 - Figures 1(b), S2, S11 and S12 redrawn. Manuscript edits: `scripts/117_review_fixes.py` (also author
   affiliation numbers, typing slips, the SI S1.1 ground-lidar sentence and the SI S2.1 Collins sentence).
 
+### 3 December 2026: co-author comments of 19-23 November (S. Brown, B. McDonald)
+
+- **Figure 4 NEI-scaled bar** (`scripts/23_source_attribution.R`): a hatched second bar shows the same four
+  flights and fossil fractions with the GRA2PES CO multiplied by NEI_OVER_GRA2PES_CO (1.88): 12.6 t CH4/h
+  (8.7 to 18.1 across flights), 29% fossil. Writes `source_attribution_nei.csv`; the figure is now 1300 x 800 px.
+- **Upwind and downwind transects** (`scripts/119_upwind_downwind_transects.R`, after scripts 11 and 90): for each
+  Table 1 flight, transect segments below the mixing height placed on the axis of the flight's boundary-layer
+  wind. Upwind of the box on 8 of 9 flights, beyond its downwind edge only on 9 July (two passes at 272 to 314 m
+  above ground, within 3 km of the box); wind from the north to east-north-east on 7 flights and below 4 m/s on 6.
+  Writes `upwind_downwind_transects.csv`.
+- Manuscript edits: `scripts/120_dec_comment_edits.py`. Not done: S. Brown's request to time-align ethane and
+  methane and report only the aligned results (a 1-s shift; script 69 gives a campaign median of 22% against 21%),
+  which needs a configurable lag in the reader and a full rerun.
+
+### 4 December 2026: ethane and methane time-aligned in every analysis
+
+- Following S. Brown, the ethane record of every Twin Otter file is shifted by the campaign lag before any
+  other step: `config.R` `ETHANE_LAG_S` (default -1 s; `METHANE_ETHANE_LAG_S` overrides it) is applied in
+  `R/read_icartt.R` as out[t] = C2H6[t + k], the convention of `shift_series()` and of script 69's sweep, so
+  the new primary analysis equals script 69's k = -1 case. ARL car files are not shifted (script 71 aligns
+  them per day). Scripts 66, 67 and 69, which estimate or sweep the lag, and 110, which exports the archive,
+  read the raw records (`read_icartt(p, c2h6_lag_s = 0)`). Script 69's self-check now compares its
+  k = ETHANE_LAG_S fits with table1.csv, its precision test runs on the aligned records, and it is in
+  `run_all.R`. `METHANE_ETHANE_LAG_S=0 bash run_local.sh` reproduces the earlier, unaligned analysis.
+- Outputs before the change are kept in `../outputs_unaligned_2026-12-03/` for the comparison; all paper
+  numbers were refreshed from the rerun (manuscript edit script 121, which reads every new number from
+  the outputs and checks it before writing it). Main changes: campaign median 21 -> 22%, range 0-35 ->
+  0-36%, 20-28% across the regional reference endmembers (was 19-26%), break-even endmember 0.042 ->
+  0.045 mol/mol, 8 July L1 17 -> 13%, 13 July L2 34 -> 32%. Emission rates are unchanged (methane and
+  CO are not shifted). `verify_paper_values.R` is re-pinned to the aligned run.
+- HRRR-STILT (script 64): the receptors depend only on the methane gate and are unchanged (112 on 28
+  transects), but 20 cached particle files in `stilt_runs/` (from 24 Sep) belonged to receptors of an
+  earlier leg definition with the same directory names. Script 64 now uses a cached run only when its
+  receptor (`receptor.txt`, or the CONTROL file it was run from) matches, and all 112 receptors were rerun
+  with STILT's static Linux `hycs_std` (uataq/stilt `bin/linux_x64`, with its LANDUSE/ROUGLEN/TERRAIN
+  files) in the Linux VM on the Mac, reading the CONTROL and SETUP.CFG written by script 64; the macOS
+  HYSPLIT build still fails reading the HRRR header. Script 64 then converts the gzipped particle files.
+

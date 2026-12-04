@@ -73,7 +73,7 @@ rows <- list(); windows <- list(); drop_log <- c(agl = 0, n = 0, range = 0)
 for (p in fl_files) {
   fl <- fl_name(p); nz <- NZ[NZ$flight == fl, ]
   if (!nrow(nz)) next
-  d <- detect_level_legs(read_icartt(p)$data); if (!any(d$leg_id > 0)) next
+  d <- detect_level_legs(read_icartt(p, c2h6_lag_s = 0)$data); if (!any(d$leg_id > 0)) next   # raw: lags applied below
   lg <- tag_region(leg_metrics(d)); d$region <- lg$region[match(d$leg_id, lg$leg_id)]
   k_eth <- LAGS$adopted_lag[LAGS$flight == fl & LAGS$tracer == "C2H6_ppb"]
   d$C2H6_al  <- shift_series(d$C2H6_ppb, k_eth)

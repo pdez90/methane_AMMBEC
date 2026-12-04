@@ -33,6 +33,11 @@
 # up the gzipped particle files. METHANE_STILT_ENGINE=external writes the run files
 # without calling the local binary.
 #
+# NOTE (4 Dec 2026): run directories are named by flight, leg and receptor number, and 20 of
+# the cached particle files from 24 Sep belonged to receptors of an earlier leg definition that
+# shared those names. A cached file is now used only when its receptor (receptor.txt, or the
+# CONTROL file it was run from) matches; all 112 receptors were rerun with the Linux build.
+#
 # Requirements (all local):
 #   * HYSPLIT >= 5.2 with STILT emulation (hycs_std, xtrct_grid): ~/hysplit/exec
 #     (override METHANE_HYSPLIT_EXEC; boundary files METHANE_HYSPLIT_BDY)
@@ -290,17 +295,33 @@ plume_dilution <- function(p, r_zagl, veght = 0.5) {   # STILT calc_plume_diluti
   p$foot[near] <- (0.02897 / (plume * p$dens) * p$samt * 60)[near]
   p
 }
+# A run directory is named by flight, leg and receptor number, so a cached particle file can
+# belong to an earlier receptor of the same name (a different leg definition). The cache is
+# used only when the receptor written beside it (receptor.txt, or the CONTROL file it was
+# run from) is this receptor's time and position; otherwise the receptor is run again.
+receptor_key <- function(r) paste(format(r$run_time, "%y %m %d %H %M", tz = "UTC"), sprintf("%.5f %.5f %d", r$lati, r$long, as.integer(round(r$zagl))))
+key_of_control <- function(f) {
+  if (!file.exists(f)) return(NA_character_); x <- readLines(f, n = 3, warn = FALSE); if (length(x) < 3) return(NA_character_)
+  pos <- as.numeric(strsplit(trimws(x[3]), "[[:space:]]+")[[1]]); if (length(pos) < 3) return(NA_character_)
+  paste(trimws(x[1]), sprintf("%.5f %.5f %d", pos[1], pos[2], as.integer(round(pos[3]))))
+}
+cache_matches <- function(r, wd) {
+  k <- if (file.exists(file.path(wd, "receptor.txt"))) readLines(file.path(wd, "receptor.txt"), n = 1, warn = FALSE) else key_of_control(file.path(wd, "CONTROL"))
+  isTRUE(k == receptor_key(r))
+}
 run_one <- function(i) {
   r <- R[i, ]; wd <- file.path(RUN_DIR, r$id); rds <- file.path(wd, "particles.rds")
-  if (file.exists(rds)) return(rds)
+  if (file.exists(rds) && cache_matches(r, wd)) return(rds)
+  if (file.exists(rds)) { file.rename(rds, file.path(wd, "particles_other_receptor.rds")); unlink(file.path(wd, "receptor.txt")) }
   dir.create(wd, showWarnings = FALSE)
   # Particles computed elsewhere (e.g. the static Linux STILT build, see header note)
   # arrive as PARTICLE_STILT.DAT.gz in the run directory; use them instead of running.
   gz <- file.path(wd, "PARTICLE_STILT.DAT.gz")
   if (file.exists(gz)) {
+    if (!cache_matches(r, wd)) return(paste("FAILED", r$id, "PARTICLE_STILT.DAT.gz was run for another receptor (CONTROL differs)"))
     p <- read_particles(gz); if (is.null(p) || !nrow(p)) return(paste("EMPTY", r$id))
     p <- plume_dilution(p, r$zagl)
-    saveRDS(p[, c("time", "indx", "long", "lati", "zagl", "foot", "mlht")], rds)
+    saveRDS(p[, c("time", "indx", "long", "lati", "zagl", "foot", "mlht")], rds); writeLines(receptor_key(r), file.path(wd, "receptor.txt"))
     unlink(gz); return(rds)
   }
   if (Sys.getenv("METHANE_STILT_ENGINE", "local") == "external") {
@@ -326,7 +347,7 @@ run_one <- function(i) {
   if (!file.exists(pf)) return(paste("FAILED", r$id, paste(tail(readLines(file.path(wd, "stilt.log")), 3), collapse = " | ")))
   p <- read_particles(pf); if (is.null(p) || !nrow(p)) return(paste("EMPTY", r$id))
   p <- plume_dilution(p, r$zagl)
-  saveRDS(p[, c("time", "indx", "long", "lati", "zagl", "foot", "mlht")], rds)
+  saveRDS(p[, c("time", "indx", "long", "lati", "zagl", "foot", "mlht")], rds); writeLines(receptor_key(r), file.path(wd, "receptor.txt"))
   unlink(file.path(wd, c("PARTICLE_STILT.DAT", "PARTICLE.DAT", "cdump", "LANDUSE.ASC", "ROUGLEN.ASC", "TERRAIN.ASC")))
   rds
 }

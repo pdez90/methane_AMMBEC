@@ -28,7 +28,7 @@
 #'   $data  : data.frame of the records (numeric), plus a POSIXct `timestamp`.
 #'   $meta  : list(pi, organization, mission, date, source).
 #'   $units : named character vector, units per column.
-read_icartt <- function(path) {
+read_icartt <- function(path, c2h6_lag_s = NULL) {
   lines <- .read_lines_latin1(path)
 
   hdr1 <- as.integer(strsplit(lines[1], ",")[[1]][1:2])
@@ -81,6 +81,17 @@ read_icartt <- function(path) {
   # Real UTC timestamp from seconds-since-midnight of the flight date.
   df$timestamp <- as.POSIXct(as.character(meta$date), tz = "UTC") +
     df[[ivar$name]]
+
+  # Ethane time alignment for the aircraft files (config.R ETHANE_LAG_S): out[t] = x[t + k] on the
+  # 1 Hz record. Only Twin Otter files are shifted; the ARL car files carry their own per-day
+  # alignment (script 71). c2h6_lag_s = 0 reads the record as archived.
+  if (is.null(c2h6_lag_s)) c2h6_lag_s <- if (grepl("TwinOtter", basename(path))) get0("ETHANE_LAG_S", envir = globalenv(), ifnotfound = 0L) else 0L
+  k <- as.integer(c2h6_lag_s)
+  if (k != 0L && "C2H6_ppb" %in% names(df)) {
+    n <- nrow(df); x <- df$C2H6_ppb
+    df$C2H6_ppb <- if (abs(k) >= n) rep(NA_real_, n) else if (k > 0) c(x[(k + 1):n], rep(NA_real_, k)) else c(rep(NA_real_, -k), x[1:(n + k)])
+  }
+  attr(df, "c2h6_lag_s") <- k
 
   list(data = df, meta = meta, units = units_vec)
 }

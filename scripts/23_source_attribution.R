@@ -16,7 +16,13 @@
 # GHGI shares within that class. This is an illustrative allocation, not an
 # independent, grid-resolved source attribution.
 #
+# The figure also carries the NEI-scaled sensitivity case (B. McDonald, Nov 2026): the same
+# flights and fossil fractions with the GRA2PES CO multiplied by the NEI/GRA2PES ratio over the
+# seven metro counties (NEI_OVER_GRA2PES_CO, 1.88; emission_estimates.csv CH4CO_NEIbox_t_hr),
+# drawn hatched beside the primary bar, so the CO-inventory part of the uncertainty is visible.
+#
 # Out: <OUT_DIR>/source_attribution.csv, source_attribution_representative.csv,
+#      source_attribution_nei.csv (the NEI-scaled bar),
 #      <OUT_DIR>/figures/Fig5_attribution.png   (manuscript Figure 4)
 # Run: Rscript scripts/23_source_attribution.R   (after 14, 15, 21)
 # -----------------------------------------------------------------------------
@@ -66,12 +72,24 @@ if (any(v_ok)) message(sprintf("  [secondary CH4:CO2 x Vulcan, %d flights: total
 message("\nPer-flight allocation:"); print(att, row.names = FALSE)
 message("\nTop sectors (top-down allocation vs EPA inventory, t/h):"); print(head(rep_tbl, 8), row.names = FALSE)
 
+# NEI-scaled sensitivity case: same flights and fossil fractions, CO anchor x NEI/GRA2PES
+a$E_nei <- em$CH4CO_NEIbox_t_hr[match(a$flight, em$flight)]
+an <- a[is.finite(a$E_nei), ]
+Ef_n <- if (nrow(an)) stats::median(an$E_nei * an$fossil) else NA_real_
+Eb_n <- if (nrow(an)) stats::median(an$E_nei * (1 - an$fossil)) else NA_real_
+rng_n <- if (nrow(an)) range(an$E_nei) else c(NA, NA)
+write.csv(data.frame(case = "CH4:CO x NEI-scaled CO", n_flights = nrow(an), E_fossil_t_hr = round(Ef_n, 2), E_biogenic_t_hr = round(Eb_n, 2),
+                     E_total_t_hr = round(Ef_n + Eb_n, 2), fossil_pct = round(100 * Ef_n / (Ef_n + Eb_n)), flight_min_t_hr = rng_n[1], flight_max_t_hr = rng_n[2]),
+          file.path(OUT_DIR, "source_attribution_nei.csv"), row.names = FALSE)
+message(sprintf("  NEI-scaled sensitivity (x%.2f): %.1f t/h (%.0f%% fossil), flights %.1f-%.1f t/h", NEI_OVER_GRA2PES_CO, Ef_n + Eb_n, 100 * Ef_n / (Ef_n + Eb_n), rng_n[1], rng_n[2]))
+
 # ---- Figure 4 (file Fig5_attribution.png): allocated split vs EPA inventory ----
 inv_f <- sum(fsec$t_hr); inv_b <- sum(bsec$t_hr); inv_c <- sum(inv$t_hr[inv$group == "combustion"])
 FIG <- file.path(OUT_DIR, "figures"); dir.create(FIG, showWarnings = FALSE, recursive = TRUE)
-png(file.path(FIG, "Fig5_attribution.png"), width = 1150, height = 780, res = 150)
+png(file.path(FIG, "Fig5_attribution.png"), width = 1300, height = 800, res = 150)
 par(mar = c(4, 4.5, 3, 1))
 M <- cbind(`Top-down\n(CH4:CO x GRA2PES CO)` = c(Ef, Eb, 0),
+           `Top-down, sensitivity\n(CH4:CO x NEI-scaled CO)` = c(Ef_n, Eb_n, 0),
            `EPA GHGI\n2020`                  = c(inv_f, inv_b, inv_c))
 # GRA2PES v2.0beta bar from the per-cell summary of script 57 (gra2pes_cells_v2.0beta_summary.csv),
 # else from the three-way sector table of script 41. Classes: fossil = og + postmeter,
@@ -93,14 +111,17 @@ message(sprintf("  Fig 4A bars: %s", paste(gsub("\n", " ", colnames(M)), collaps
 # error bar on the airborne bar: the range of the flight-level totals (CH4:CO x GRA2PES)
 rng <- if (nrow(a)) range(a$E_total) else c(NA, NA)
 bp <- barplot(M, beside = FALSE, col = c("#c0392b", "#27ae60", "#7f8c8d"),
-              ylab = "Urban CH4 emission (t/h)", ylim = c(0, max(c(colSums(M), rng), na.rm = TRUE)*1.25), cex.names = 0.85,
+              ylab = "Urban CH4 emission (t/h)", ylim = c(0, max(c(colSums(M), rng, rng_n), na.rm = TRUE)*1.42), cex.names = 0.78,
               main = "Airborne-derived source split vs bottom-up inventories")
+rect(bp[2] - 0.5, 0, bp[2] + 0.5, sum(M[, 2]), density = 14, angle = 45, col = "white", border = NA)   # hatch the sensitivity bar
+rect(bp[2] - 0.5, 0, bp[2] + 0.5, sum(M[, 2]), border = "black")
 if (all(is.finite(rng))) arrows(bp[1], rng[1], bp[1], rng[2], angle = 90, code = 3, length = 0.06, lwd = 1.6)
+if (all(is.finite(rng_n))) arrows(bp[2], rng_n[1], bp[2], rng_n[2], angle = 90, code = 3, length = 0.06, lwd = 1.6)
 legend("topleft", fill = c("#c0392b", "#27ae60", "#7f8c8d"),
        legend = c("fossil (gas system)", "biogenic (landfills, wastewater, agriculture)", "combustion / other"), bty = "n", cex = 0.9)
-lab_y <- colSums(M); if (all(is.finite(rng))) lab_y[1] <- max(lab_y[1], rng[2])
+lab_y <- colSums(M); if (all(is.finite(rng))) lab_y[1] <- max(lab_y[1], rng[2]); if (all(is.finite(rng_n))) lab_y[2] <- max(lab_y[2], rng_n[2])
 text(bp, lab_y + max(colSums(M))*0.03, adj = c(0.5, 0),
      labels = sprintf("%.1f t/h\n%.0f%% fossil", colSums(M), 100 * M[1, ] / (M[1, ] + M[2, ])), cex = 0.85)
 dev.off()
 message(sprintf("  airborne bar error bar: flight range %.1f-%.1f t/h", rng[1], rng[2]))
-message("\nWrote source_attribution.csv, source_attribution_representative.csv, figures/Fig5_attribution.png")
+message("\nWrote source_attribution.csv, source_attribution_representative.csv, source_attribution_nei.csv, figures/Fig5_attribution.png")

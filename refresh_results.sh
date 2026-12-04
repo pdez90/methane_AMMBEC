@@ -11,6 +11,7 @@ arc_analyzer_comparison.csv arc_analyzer_plumes.csv background_aloft_sensitivity
 background_grid_sensitivity.csv background_grid_summary.csv
 fixed_background_estimators.csv fixed_background_estimators_table.csv
 downwind_leg_0709_passes.csv downwind_leg_0709_fits.csv downwind_leg_0709_stilt.csv downwind_leg_0709_centroids.csv
+upwind_downwind_transects.csv source_attribution_nei.csv
 stilt_centroids.csv stilt_particles.csv.gz
 arc_ground_ratios.csv arc_ground_summary.csv background_scatter.csv basin_ethane_methane.csv
 basin_implied_source_ratio.csv basin_summary.csv beta_breakeven.csv beta_endmember_ARC.csv

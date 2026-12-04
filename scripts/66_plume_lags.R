@@ -45,7 +45,7 @@ fl_name <- function(p) sub("AMMBEC-ARL-Suite_TwinOtter_", "", sub("\\.ict$", "",
 lag_rows <- list(); stab_rows <- list(); xc_store <- list(); flights <- list()
 for (p in fl_files) {
   fl <- fl_name(p)
-  d <- detect_level_legs(read_icartt(p)$data)
+  d <- detect_level_legs(read_icartt(p, c2h6_lag_s = 0)$data)   # raw record: this script estimates the lag
   if (!all(c("CH4_ppb", TRACERS) %in% names(d)) || !any(d$leg_id > 0)) next
   inleg <- d$leg_id > 0; flights[[fl]] <- d
   for (tr in TRACERS) {

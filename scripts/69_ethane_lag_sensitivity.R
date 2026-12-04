@@ -5,8 +5,9 @@
 # WHY THIS EXISTS. The York fits pair C2H6(t) with CH4(t). CH4 comes from the Picarro
 # G2401-m and C2H6 from the Aeris MIRA, on separate inlets and clocks. If one stream
 # lags the other by tau seconds, the pointwise slope is attenuated: at ~50 m/s a 2-s
-# offset is ~100 m of track. The analysis never applied a lag correction, so this
-# script asks what the correction would change. It also replaces the nominal ethane
+# offset is ~100 m of track. Since 4 Dec 2026 the analysis applies the campaign lag
+# (config.R ETHANE_LAG_S = -1 s) when reading the files; this script reads the RAW records,
+# so its sweep is relative to the archive and k = ETHANE_LAG_S is the adopted analysis. It also replaces the nominal ethane
 # precision (0.2 ppb, the ICARTT value used as sy) with the in-flight scatter.
 #
 #   (1) LAG ESTIMATE. Per flight, from strong-variance 60-s windows on level legs
@@ -23,7 +24,7 @@
 #       variability, so it bounds instrument noise from above. Table 1 is refitted with
 #       sy = that flight's sigma, and with sy = 0.5 ppb as a stress case.
 #
-# SELF-CHECK. k = 0 with sy = 0.2 must reproduce table1.csv (script 21) to 1 point.
+# SELF-CHECK. k = ETHANE_LAG_S with sy = 0.2 must reproduce table1.csv (script 21) to 1 point.
 #
 # Needs: base R.  Run: Rscript scripts/69_ethane_lag_sensitivity.R
 # Out:   <OUT_DIR>/lag_estimates.csv, lag_sensitivity_flights.csv,
@@ -57,7 +58,7 @@ fit_region <- function(d, legs, reg, sy, boot = FALSE) {
 flights <- list()
 for (p in list_flights(DATA_DIR)) {
   if (!grepl("ARL-Suite", p)) next
-  ic <- tryCatch(read_icartt(p), error = function(e) NULL)
+  ic <- tryCatch(read_icartt(p, c2h6_lag_s = 0), error = function(e) NULL)   # raw record: the sweep is relative to the archive
   if (is.null(ic) || !all(c("CH4_ppb", "C2H6_ppb") %in% names(ic$data))) next
   d <- detect_level_legs(ic$data); if (!any(d$leg_id > 0)) next
   flights[[fl_name(p)]] <- list(d = d, legs = tag_region(leg_metrics(d)))
@@ -89,7 +90,7 @@ rows <- list()
 for (fl in names(flights)) for (k in LAGS) {
   d <- flights[[fl]]$d; legs <- flights[[fl]]$legs
   d$C2H6_ppb <- shift_series(d$C2H6_ppb, k)          # value at t+k aligned to t
-  boot <- k %in% c(0, LAG_CAMP)
+  boot <- k %in% c(0, LAG_CAMP, ETHANE_LAG_S)
   for (reg in c("urban", "basin")) {
     f <- fit_region(d, legs, reg, SY, boot = boot && reg == "urban"); if (is.null(f)) next
     rows[[length(rows) + 1]] <- data.frame(flight = fl, region = reg, lag_s = k, n_points = f$n, slope = f$slope,
@@ -113,6 +114,7 @@ write.csv(summ, file.path(OUT_DIR, "lag_sensitivity_summary.csv"), row.names = F
 ## ---- (3) ethane precision -----------------------------------------------------------
 prec <- do.call(rbind, lapply(names(flights), function(fl) {
   d <- flights[[fl]]$d; legs <- flights[[fl]]$legs
+  d$C2H6_ppb <- shift_series(d$C2H6_ppb, ETHANE_LAG_S)   # the adopted (aligned) analysis
   se <- est$sigma_C2H6_empirical[est$flight == fl]
   f0 <- fit_region(d, legs, "urban", SY); if (is.null(f0) || !is.finite(f0$slope)) return(NULL)
   fe <- fit_region(d, legs, "urban", se); fs <- fit_region(d, legs, "urban", SY_STRESS)
@@ -127,12 +129,12 @@ write.csv(prec, file.path(OUT_DIR, "ethane_precision_sensitivity.csv"), row.name
 t1p <- file.path(OUT_DIR, "table1.csv"); selfcheck <- "table1.csv not found (run script 21)"
 if (file.exists(t1p)) {
   t1 <- read.csv(t1p, stringsAsFactors = FALSE)
-  m <- merge(U[U$lag_s == 0, c("flight", "fossil_pct")],
+  m <- merge(U[U$lag_s == ETHANE_LAG_S, c("flight", "fossil_pct")],
              data.frame(flight = t1$Flight, t1 = suppressWarnings(as.numeric(sub(" .*", "", t1$Fossil_pct_CI)))), by = "flight")
   m$diff <- round(m$fossil_pct) - m$t1
   bad <- m[is.finite(m$diff) & abs(m$diff) > 1, ]
   selfcheck <- if (nrow(bad)) paste("FAILED on", paste(bad$flight, collapse = ", ")) else
-    sprintf("OK: lag 0 matches table1.csv on %d flights", sum(is.finite(m$diff)))
+    sprintf("OK: lag %+d s (the adopted alignment) matches table1.csv on %d flights", ETHANE_LAG_S, sum(is.finite(m$diff)))
   if (nrow(bad)) { message("\n*** SELF-CHECK FAILED ***"); print(bad) }
 }
 
@@ -148,7 +150,7 @@ for (f in unique(U$flight)) { s <- U[U$flight == f & is.finite(U$fossil_pct), ]
   if (nrow(s) > 1) lines(s$lag_s, s$fossil_pct, col = "#9aa6b2", lwd = 1) }
 lines(summ$lag_s, summ$median_fossil_pct, col = "#eb6834", lwd = 3); points(summ$lag_s, summ$median_fossil_pct, col = "#eb6834", pch = 19, cex = 0.8)
 abline(v = 0, col = "#3d3d3a", lty = 2)
-legend("topright", c("campaign median", "individual flights", sprintf("estimated lag (%+d s)", LAG_CAMP)),
+legend("topright", c("campaign median", "individual flights", sprintf("estimated lag (%+d s; adopted %+d s)", LAG_CAMP, ETHANE_LAG_S)),
        col = c("#eb6834", "#9aa6b2", adjustcolor("#2a78d6", 0.35)), lwd = c(3, 1, 8), bty = "n", cex = 0.62)
 plot(summ$lag_s, summ$median_basin_ratio, type = "b", pch = 19, col = "#1c5cab",
      xlab = expression("C"[2]*"H"[6]*" shift vs CH"[4]*" (s)"), ylab = "",
