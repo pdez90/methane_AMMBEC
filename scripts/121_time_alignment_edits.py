@@ -457,6 +457,17 @@ S("the median number of contributing transects falls from 5.5 to 2", "the median
 S("retains seven contributing transects from 5 to 20 ppb", "retains seven such transects from 5 to 20 ppb (six of them enter the fit at 20 ppb)", "S4 such 2")
 S("as the number of contributing transects drops from six to three", "as the number of such transects drops from six to three", "S4 such 3")
 S("retains three or fewer contributing transects at that threshold", "has samples above that threshold on three or fewer transects", "S4 such 4")
+# ---- Figure S2 map relabeled (4 Dec): enhancement along the drives from every sample (scripts 03 and 26) ----
+M("we map the spatial pattern of the detected plumes over the co-located",
+  "we map the methane enhancement along the survey drives around the co-located", "2.2 Figure S2 map")
+S("The size and spatial pattern of these plumes are shown in Figure S2.",
+  "Figure S2 shows the per-survey enhancements at each facility and the methane enhancement along the drives around the refinery.", "S2.1 Figure S2 call-out")
+S("Figure S2: CDPHE mobile-survey plumes.", "Figure S2: CDPHE mobile surveys.", "Figure S2 title")
+S("The strongest enhancements cluster around the refinery and along the roads bordering the complex.",
+  "Enhancements within 1 km of the refinery or the plant are about twice those more than 3 km away (median bin 95th percentile 0.063 against 0.028 ppmv), although most of the strongest bins (the top 2%) lie 2 km or more from them.", "Figure S2 clustering")
+S("Right: every plume detection from the Suncor surveys, mapped and colored by enhancement, over a Denver basemap (Vulcan fossil-CO2, the same offline layer used in Figures 1 and S16)",
+  "Right: methane enhancement along every Suncor survey drive. All samples are grouped into bins of about 50 m, and each bin is colored by the 95th percentile of its enhancement above the 2-min rolling background. The basemap is Vulcan fossil-CO2, the same offline layer used in Figures 1 and S17", "Figure S2 right panel")
+
 
 
 

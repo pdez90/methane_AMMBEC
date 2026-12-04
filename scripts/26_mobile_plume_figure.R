@@ -45,6 +45,9 @@ FAC <- if (file.exists(srcfile)) read.csv(srcfile, stringsAsFactors = FALSE) els
   data.frame(name = c("Suncor refinery","Metro Water Recovery (Robert W. Hite)"),
              lat = c(39.802, 39.8111), lon = c(-104.939, -104.9536),
              type = c("refinery","wastewater"), stringsAsFactors = FALSE)
+# The map shows the refinery complex only: DADS, 30 km away, stretched the extent so that
+# the drives filled a corner of the panel.
+FAC <- FAC[FAC$type %in% c("refinery", "wastewater"), ]
 pch_fac <- c(refinery = 24, wastewater = 25, landfill = 22, other = 21)
 bg_fac  <- c(refinery = "#c0392b", wastewater = "#2980b9", landfill = "#000000", other = "white")
 
