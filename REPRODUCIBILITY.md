@@ -493,4 +493,13 @@ mixing-height term and do not change.
 - `read_icartt()` shifts ethane by time stamp rather than by row (identical on the 22 gap-free ARL-Suite
   files, correct across any gap), and without `config.R` loaded it takes the lag from
   `METHANE_ETHANE_LAG_S` or the adopted -1 s rather than 0.
+- Final review (4 Dec 2026): the ES&T TOC graphic (script 42) now follows the abstract, with bars at the
+  adopted endmember and the headline biogenic share across the regional reference endmembers (72 to 80%;
+  it had used the ARC ratio and the conditional implied basin ratio, 65 to 72%), and says the emission
+  range is above the EPA inventory (GRA2PES v2.0beta is higher). `verify_paper_values.R` pins it. The README
+  headline table is updated to the paper's numbers. Superseded records moved out of the repository to
+  `../_to_delete/old_2026-12-04/repo/`: CARBONMAPPER_COMPARISON.md and REPRODUCTION_2026-09-11.md (numbers
+  from September), and seven results/ files from August that no script writes or reads any more
+  (GRA2PES county boxes, gra2pes_sector_box_methane.csv, gra2pes_v1v2_national.csv,
+  inventory_sector_compare.csv).
 

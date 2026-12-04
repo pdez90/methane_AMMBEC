@@ -166,6 +166,8 @@ csvchk <- list(
                                                                                                                     c(27, 43, 15, 41, 25, 48), 0),
   list("stilt_exposure_summary.csv",       function(d) d$rho[trimws(d$test) %in% c("slope vs f_og_stilt (basin O&G share of predicted dCH4)", "slope vs inventory-predicted slope",
                                                                                    "slope vs GRA2PES v2.0beta-predicted slope")],     c(-0.21, -0.03, -0.17), 0),
+  # ES&T TOC graphic (script 42): adopted median and the biogenic share across the regional reference endmembers
+  list("toc_graphic_values.csv",           function(d) c(d$fossil_median_adopted, d$biogenic_lo, d$biogenic_hi),         c(22, 72, 80), 0),
   list("spatial_match_summary.csv",       function(d) d$aircraft_median_ff[1],                           0.365, 0),
   list("spatial_match_summary.csv",       function(d) as.numeric(strsplit(d$aircraft_median_ff_lo_hi[1], " to ")[[1]]), c(0.34, 0.46), 0),
   list("wind_fossil.csv",                 function(d) round(stats::cor(d$pct_from_NE, d$fossil_pct, use = "complete.obs"), 2), P(0.35, 0.45), 0),

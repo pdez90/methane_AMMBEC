@@ -204,7 +204,7 @@ M("(21% at the adopted 0.102 mol mol−1 calibration, 19 to 26% across", "(22% a
 M("(33 to 44% across these endmembers)", "(33 to 45% across these endmembers)", "5 most fossil")
 M("compared with 74-81% inferred from", "compared with 72-80% inferred from", "5 biogenic share")
 M("above the 19-26% campaign median", "above the 20-28% campaign median", "5 EPA")
-M("approximately three times the 21% median", "approximately three times the 22% median", "5 EPA 2")
+M("approximately three times the 21% median", "nearly three times the 22% median", "5 EPA 2")
 M("The campaign median is 19 to 26% fossil across", "The campaign median is 20 to 28% fossil across", "limitations 1")
 M("only for an effective endmember below 0.042 mol mol−1 (i.e.", "only for an effective endmember below 0.045 mol mol−1 (i.e.", "limitations 2")
 
@@ -391,6 +391,19 @@ S("cells inside the box hold a median of 27% of the footprint itself, which invo
   "predicted from the EPA gridded inventory (4 to 22%); cells north of 40.05°N contribute 34% of that enhancement, and basin-type oil and gas accounts for 34% of it. "
   "For the four receptors on the high pass the box holds 12% of the footprint.", "S13.2 STILT")
 S("where the box holds a third to a half of the footprint", "where the box holds a fifth to two-fifths of the footprint", "S13.2 southern half")
+
+# ---- wording made exact in the final review (4 Dec 2026) ------------------------------------------------------
+GQ = {}
+for r in rd("background_grid_sensitivity.csv"):
+    v = num(r["fossil_pct"])
+    if v is not None: GQ.setdefault(r["flight"], []).append(v)
+span = {f: max(v) - min(v) for f, v in GQ.items()}
+check("grid spans", [round(span[f]) for f in ("20240708_R0_L1", "20240705_R0_L1", "20240710_R0_L1", "20240712_R0_L1", "20240713_R0_L2")], [87, 27, 26, 26, 22])
+M("The largest changes occur on the three flights with the widest uncertainty intervals in Table 1.",
+  "Some of the largest changes occur on the three flights with the widest uncertainty intervals in Table 1.", "3.2 grid wording")
+S("The three flights most sensitive to background choice also have the widest uncertainty intervals in Table 1:",
+  "The three flights with the widest uncertainty intervals in Table 1 are among the most sensitive to background choice:", "S4 grid wording")
+M("(i.e., as ethane-poor as the gas delivered to East Coast cities)", "(approaching the ethane-poor gas delivered to East Coast cities)", "limitations East Coast")
 
 # ---- SI title as in the main text ---------------------------------------------------------------------------
 S("Airborne ethane reveals biogenic-dominated urban methane in Denver", "Airborne ethane reveals biogenic-dominated methane in Denver", "SI title")
