@@ -79,6 +79,8 @@ AL = {r["flight"]: r for r in rd("background_aloft_sensitivity.csv")}
 al = [AL[f]["fossil_pct_aloft"] for f in FL if AL[f]["fossil_pct_aloft"] != "NA"]
 check("aloft fractions", al, ["22", "0", "15", "28", "36", "12", "42", "46"])
 check("aloft medians", (st.median(int(x) for x in al), st.median(int(AL[f]["fossil_pct_aloft_p05"]) for f in FL if AL[f]["fossil_pct_aloft_p05"] != "NA")), (25, 29))
+T1F = {r["flight"]: r for r in rd("table1_full.csv")}
+check("same eight flights, paper background", round(st.median(100 * max(0.0, float(T1F[f]["ethane_slope_within"])) / 0.102 for f in FL if AL[f]["fossil_pct_aloft"] != "NA")), 18)
 BM = {r["flight"]: r for r in rd("background_mode_sensitivity.csv")}
 check("track background", [BM[f]["fossil_pct_track"] for f in FL], ["29", "0", "8", "0", "33", "17", "23", "42", "41"])
 GS = rd("background_grid_summary.csv"); gm = [float(r["median_fossil_pct"]) for r in GS]
@@ -137,7 +139,10 @@ M("over nine flights was 21% (0 to 35%), or 19 to 26% across reference endmember
 M("The Picarro record has a native resolution of about 2.5 s on a 1-s grid while the Aeris has a time resolution of 1 s.",
   "The Picarro record has a native resolution of about 2.5 s on a 1-s grid while the Aeris has a time resolution of 1 s. "
   "Because the two analyzers sample through separate lines, the ethane record was shifted 1 s later to align it with methane (section 3.3).", "2.1 alignment")
-M("increases the campaign-median fossil fraction from 21% to 25%", "increases the campaign-median fossil fraction from 22% to 25%", "3.2 aloft")
+M("28 urban transects on 7 flights", "28 urban transects on seven flights", "3.4 STILT count style")
+S("on 7 of the nine analysis flights", "on seven of the nine analysis flights", "S9 STILT count style")
+M("This increases the campaign-median fossil fraction from 21% to 25%, or to 29%",
+  "On the eight flights with such air, this raises the median fossil fraction from 18% to 25%, or to 29%", "3.2 aloft")
 M("yields a campaign median of 22%. Varying", "yields a campaign median of 23%. Varying", "3.2 track")
 M("yields campaign medians of 18-33% (section S4, Figure S8)", "yields campaign medians of 19-36% (section S4, Figure S8)", "3.2 sweep")
 M("the campaign median stays between 18 and 33% over", "the campaign median stays between 19 and 36% over", "3.3 threshold")
@@ -271,9 +276,10 @@ S("The resulting fossil fractions are 29, 0, 8, 0, 32, 16, 22, 41 and 43%", "The
 S("The campaign median changes from 21% to 22%, and no flight", "The campaign median changes from 22% to 23%, and no flight", "S4 track 2")
 S("on 8 July L1 (17 to 0%) and the two 13 July flights (35 to 41% and 34 to 43%)", "on 8 July L1 (13 to 0%) and the two 13 July flights (36 to 42% and 32 to 41%)", "S4 track 3")
 S("The fossil fractions become 22, 0, 15, 28, 35, 12, 42 and 46%", "The fossil fractions become 22, 0, 15, 28, 36, 12, 42 and 46%", "S4 aloft 1")
-S("rises from 21% to 25% (29%", "rises from 22% to 25% (29%", "S4 aloft 2")
+S("the median of these eight flights rises from 21% to 25% (29%",
+  "the median of these eight flights rises from 18% with the paper's background (22% over all nine flights) to 25% (29%", "S4 aloft 2")
 S("10 July L1 moves from 8 to 12%", "10 July L1 moves from 9 to 12%", "S4 aloft 3")
-S("bracketing the campaign median (21 to 29%; the sweep below widens this to 18 to 33%)", "bracketing the campaign median (22 to 29%; the sweep below widens this to 19 to 36%)", "S4 aloft 4")
+S("bracketing the campaign median (21 to 29%; the sweep below widens this to 18 to 33%)", "bracketing the median fossil fraction (18 to 29% on these eight flights; over all nine flights the sweep below gives 19 to 36%)", "S4 aloft 4")
 S("The campaign median stays between 18 and 33% over the 45 settings (22 to 26% with a constant background) and is at or below 26% in 27 of them; "
   "windows wider than the paper's with percentiles up to 10% give 18 to 29%, whereas windows of 120 to 180 samples with the same percentiles give 27 to 33%",
   "The campaign median stays between 19 and 36% over the 45 settings (22 to 26% with a constant background) and is at or below 26% in 23 of them; "
@@ -325,7 +331,8 @@ S("give a median biogenic rate of 0.50 t/h (total 0.39 to 3.68 t/h), 1.30 times"
 S("gives 0.50 t/h and 1.30 times.", "gives the same 0.54 t/h and 1.39 times.", "S11 Metro wind")
 S("0.85 t/h (2.14 times) at the wastewater complex", "0.85 t/h (2.1 times) at the wastewater complex", "S11 ground lidar")
 S("gave a slope of 0.032 (r = 0.88), or 32% fossil. That is indistinguishable from the 34% for", "gave a slope of 0.037 (r = 0.91), or 37% fossil. That is indistinguishable from the 35% for", "S12 sector")
-S("against 21% for the within-transect fit", "against 22% for the within-transect fit", "S13.1 1")
+S("27, 27 and 21.5% for the three backgrounds, against 21% for the within-transect fit",
+  "27, 27 and 21.5% for the three backgrounds (the last over the eight flights with air above the boundary layer), against 22% for the within-transect fit", "S13.1 1")
 S("The zero-intercept ratio gives 44, 39 and 39.5%", "The zero-intercept ratio gives 44, 39 and 40%", "S13.1 2")
 S("on 10 July L1 it moved from 39 to 55%", "on 10 July L1 it moved from 40 to 55%", "S13.1 3")
 S("the southern and northern halves of that stretch each give 0.033 (32%). That agrees with the 34% (25 to 39%)",
