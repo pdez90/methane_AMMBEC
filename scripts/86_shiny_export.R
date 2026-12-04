@@ -120,20 +120,16 @@ if (requireNamespace("terra", quietly = TRUE) && exists("GHGI_FILE") && file.exi
   message(sprintf("epa_cells.csv: %d cells", nrow(E)))
 } else message("terra or the GHGI file is missing: epa_cells.csv not written (the app hides the EPA map)")
 
-## ---- 4. CDPHE survey plume samples, binned ---------------------------------------
-hp <- file.path(OUT_DIR, "mobile_hotspots.csv")
-if (file.exists(hp)) {
-  H <- read.csv(hp, stringsAsFactors = FALSE)
-  H$lat_b <- round(H$Latitude / 0.0005) * 0.0005; H$lon_b <- round(H$Longitude / 0.0005) * 0.0005
-  key <- paste(H$site, H$lat_b, H$lon_b)
-  agg <- data.frame(site = tapply(H$site, key, `[`, 1), lat = tapply(H$lat_b, key, `[`, 1),
-                    lon = tapply(H$lon_b, key, `[`, 1), n = as.integer(tapply(H$CH4_ppmv_enh, key, length)),
-                    n_surveys = as.integer(tapply(substr(H$timestamp, 1, 10), key, function(v) length(unique(v)))),
-                    enh_p95_ppmv = round(tapply(H$CH4_ppmv_enh, key, stats::quantile, 0.95, na.rm = TRUE), 3),
-                    enh_max_ppmv = round(tapply(H$CH4_ppmv_enh, key, max, na.rm = TRUE), 3))
-  write.csv(agg, file.path(DEST, "cdphe_hotspots.csv"), row.names = FALSE)
-  message(sprintf("cdphe_hotspots.csv: %d bins from %d plume samples", nrow(agg), nrow(H)))
-} else message("mobile_hotspots.csv not found (script 03): cdphe_hotspots.csv not written")
+## ---- 4. CDPHE survey samples along the drives, binned --------------------------
+# Every survey sample (script 03, mobile_track_bins.csv), not only the 3-sigma plume
+# flags, which keep about half of each survey. Same file name and columns as before.
+bp <- file.path(OUT_DIR, "mobile_track_bins.csv")
+if (file.exists(bp)) {
+  agg <- read.csv(bp, stringsAsFactors = FALSE)
+  write.csv(agg[, c("site", "lat", "lon", "n", "n_surveys", "enh_p95_ppmv", "enh_max_ppmv")],
+            file.path(DEST, "cdphe_hotspots.csv"), row.names = FALSE)
+  message(sprintf("cdphe_hotspots.csv: %d bins from every survey sample", nrow(agg)))
+} else message("mobile_track_bins.csv not found (script 03): cdphe_hotspots.csv not written")
 
 sz <- sum(file.size(list.files(DEST, full.names = TRUE))) / 1e6
 message(sprintf("shiny/data: %d files, %.1f MB", length(list.files(DEST)), sz))

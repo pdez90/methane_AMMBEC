@@ -306,9 +306,9 @@ ui <- page_navbar(
       nav_panel("CDPHE facility surveys (2023-2025)",
         layout_sidebar(sidebar = sidebar(width = 260,
             selectInput("site", "Site", choices = c("Suncor P66 refinery" = "SuncorP66", "HEP terminal" = "HEPTerminal", "Collins Aerospace" = "CollinsAerospace")),
-            tags$small(class = "text-muted", "CDPHE repeated vehicle-based CH4 surveys from 2023 to 2025. Plume samples (enhancement above a 2-min rolling background) are grouped into bins of about 50 m, colored by the 95th percentile of the enhancement in each bin.")),
+            tags$small(class = "text-muted", "CDPHE repeated vehicle-based CH4 surveys from 2023 to 2025. Every survey sample is grouped into a bin of about 50 m. Each bin is colored by the 95th percentile of its enhancement above a 2-min rolling background, so the map shows the enhancement along the drives.")),
           layout_columns(col_widths = c(6, 6),
-            card(card_header("Where the plumes are"), plotOutput("p_cd_map", height = 460)),
+            card(card_header("Enhancement along the drives"), plotOutput("p_cd_map", height = 460)),
             card(card_header("Survey-to-survey trend of the 95th-percentile enhancement"), plotOutput("p_cd_trend", height = 460))))))),
 
   nav_panel("Inventories",
@@ -780,7 +780,7 @@ server <- function(input, output, session) {
       geom_point(data = FACL, aes(lon, lat), shape = 3, size = 3, stroke = 1.1, colour = COL$ink, inherit.aes = FALSE) +
       geom_text(data = FACL, aes(lon, lat, label = short), size = 3, colour = COL$ink, hjust = -0.15, vjust = -0.4, fontface = "bold", inherit.aes = FALSE) +
       coord_quickmap(xlim = range(h$lon) + c(-0.005, 0.005), ylim = range(h$lat) + c(-0.004, 0.004)) +
-      labs(x = NULL, y = NULL, subtitle = sprintf("%s plume samples in %s bins, + = facility", fmt(sum(h$n)), fmt(nrow(h))), caption = basemap_credit(paste0("site_", input$site))) +
+      labs(x = NULL, y = NULL, subtitle = sprintf("%s survey samples in %s bins, + = facility", fmt(sum(h$n)), fmt(nrow(h))), caption = basemap_credit(paste0("site_", input$site))) +
       theme_app() + theme(panel.grid = element_blank(), legend.key.width = unit(1.6, "cm"))
   }, res = 96)
   output$p_cd_trend <- renderPlot({

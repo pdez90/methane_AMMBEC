@@ -502,4 +502,9 @@ mixing-height term and do not change.
   from September), and seven results/ files from August that no script writes or reads any more
   (GRA2PES county boxes, gra2pes_sector_box_methane.csv, gra2pes_v1v2_national.csv,
   inventory_sector_compare.csv).
-
+- Figure S2 (4 Dec 2026): the map panel (script 26) drew only the CDPHE samples flagged as plume, but the
+  3-sigma flag keeps a median 47% of each survey's samples, so the panel was in effect the drive track.
+  Script 03 now also writes `mobile_track_bins.csv` (every sample, binned at about 50 m, with the median,
+  95th percentile and maximum enhancement per bin). Script 26 maps the 95th-percentile enhancement of
+  those bins as the enhancement along the drives, and script 86 builds the app's `cdphe_hotspots.csv`
+  from the same file. The per-survey statistics and the trend fit are unchanged.

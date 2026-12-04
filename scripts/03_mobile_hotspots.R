@@ -6,6 +6,8 @@
 #
 # Run:  Rscript scripts/03_mobile_hotspots.R [optional: one *_CAT_Methane.csv]
 # Out:  <OUT_DIR>/mobile_survey_summary.csv, <OUT_DIR>/mobile_hotspots.csv,
+#       <OUT_DIR>/mobile_track_bins.csv (every sample, binned at ~50 m: the
+#       enhancement along the drives, used by Figure S2 and the app),
 #       <OUT_DIR>/figures/<survey>_track.png
 # -----------------------------------------------------------------------------
 proj <- if (file.exists("config.R")) "." else ".."
@@ -27,13 +29,22 @@ if (!length(surveys)) stop("No mobile surveys found under ", DATA_DIR)
   cols
 }
 
-summ <- list(); hot <- list()
+summ <- list(); hot <- list(); trk <- list()
 for (p in surveys) {
   d <- tryCatch(read_mobile(p), error = function(e) NULL)
   if (is.null(d) || nrow(d) < 50) { message("skip (empty): ", basename(p)); next }
   # Mobile CH4 in ppmv; ~1 Hz. 120-sample (~2 min) window suits a drive.
   d <- add_enhancements(d, "CH4_ppmv", window = 120, q = 0.05, n_sigma = 3)
   tag <- tools::file_path_sans_ext(basename(p))
+  # Every sample, for the map of the enhancement along the drives. The 3-sigma plume
+  # flag keeps a median of about half of each survey's samples (the quiet scatter of
+  # the block-averaged series is small), so the drive track itself, not the flagged
+  # subset, is what the map should show.
+  ok <- is.finite(d$Latitude) & is.finite(d$Longitude) & is.finite(d$CH4_ppmv_enh)
+  trk[[p]] <- data.frame(site = d$site[1], date = as.character(d$survey_date[1]),
+                         lat_b = round(d$Latitude[ok] / 0.0005) * 0.0005,
+                         lon_b = round(d$Longitude[ok] / 0.0005) * 0.0005,
+                         enh = d$CH4_ppmv_enh[ok], stringsAsFactors = FALSE)
 
   summ[[p]] <- data.frame(
     file = basename(p), site = d$site[1], date = as.character(d$survey_date[1]),
@@ -65,4 +76,15 @@ write.csv(do.call(rbind, summ), file.path(OUT_DIR, "mobile_survey_summary.csv"),
 if (length(hot))
   write.csv(do.call(rbind, hot), file.path(OUT_DIR, "mobile_hotspots.csv"),
             row.names = FALSE)
+if (length(trk)) {
+  T <- do.call(rbind, trk); key <- paste(T$site, T$lat_b, T$lon_b)
+  bins <- data.frame(site = tapply(T$site, key, `[`, 1), lat = tapply(T$lat_b, key, `[`, 1),
+                     lon = tapply(T$lon_b, key, `[`, 1), n = as.integer(tapply(T$enh, key, length)),
+                     n_surveys = as.integer(tapply(T$date, key, function(v) length(unique(v)))),
+                     enh_median_ppmv = round(tapply(T$enh, key, stats::median), 3),
+                     enh_p95_ppmv = round(tapply(T$enh, key, stats::quantile, 0.95, names = FALSE), 3),
+                     enh_max_ppmv = round(tapply(T$enh, key, max), 3), stringsAsFactors = FALSE)
+  write.csv(bins, file.path(OUT_DIR, "mobile_track_bins.csv"), row.names = FALSE)
+  message(sprintf("mobile_track_bins.csv: %d bins of ~50 m from %d samples", nrow(bins), nrow(T)))
+}
 message("\nWrote mobile_survey_summary.csv (", length(summ), " surveys) and hotspots.")

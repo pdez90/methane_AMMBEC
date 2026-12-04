@@ -4,12 +4,15 @@
 #   Left  : the distribution of per-survey peak methane enhancement at each of
 #           the three surveyed facilities, over all 2023 to 2025 surveys. This
 #           shows how large and how repeatable the facility plumes are.
-#   Right : every plume detection from the Suncor P66 surveys, mapped and
-#           colored by enhancement, over the Suncor refinery and the adjacent
-#           Metro Water Recovery (Robert W. Hite) wastewater plant. This shows
-#           the spatial footprint of the plumes at the co-located complex.
+#   Right : the methane enhancement along every Suncor P66 survey drive (all
+#           samples, binned at ~50 m and colored by the 95th percentile of the
+#           enhancement in each bin), over the Suncor refinery and the adjacent
+#           Metro Water Recovery (Robert W. Hite) wastewater plant. Until 4 Dec 2026
+#           this panel drew only the samples flagged as plume (3 sigma), which is a
+#           median of about half of each survey, so it was in effect the drive track
+#           and was relabeled and redrawn from every sample.
 #
-# Reads the outputs of script 03 (mobile_survey_summary.csv, mobile_hotspots.csv).
+# Reads the outputs of script 03 (mobile_survey_summary.csv, mobile_track_bins.csv).
 # These ground surveys are not coincident with the flights and are used only to
 # characterize the facility source types, never to constrain the airborne budget.
 #
@@ -20,7 +23,7 @@ proj <- if (file.exists("config.R")) "." else ".."
 source(file.path(proj, "config.R"))
 
 sumf <- file.path(OUT_DIR, "mobile_survey_summary.csv")
-hotf <- file.path(OUT_DIR, "mobile_hotspots.csv")
+hotf <- file.path(OUT_DIR, "mobile_track_bins.csv")
 if (!file.exists(sumf)) { message("No mobile_survey_summary.csv; run script 03 first."); quit(save = "no") }
 S <- read.csv(sumf, stringsAsFactors = FALSE)
 # Use the per-survey 95th-percentile enhancement (stable) rather than the maximum
@@ -54,13 +57,13 @@ par(mfrow = c(1, 2), mar = c(9.5, 4.5, 3, 1))
 grp <- lapply(sites, function(s) S$metric[S$sitelab == s])
 boxplot(grp, names = sites, las = 2, outline = TRUE, col = "#dfeaf5",
         ylab = sprintf("Per-survey %s CH4 enhancement (ppmv)", metric_lbl),
-        main = "CDPHE facility plumes, 2023 to 2025", cex.axis = 0.8)
+        main = "CDPHE facility surveys, 2023 to 2025", cex.axis = 0.8)
 ns <- vapply(grp, length, 1L)
 mtext(sprintf("n = %d surveys", sum(ns)), side = 3, line = 0.2, cex = 0.8, col = "#555555")
 text(seq_along(sites), par("usr")[3] - 0.04*diff(par("usr")[3:4]),
      labels = sprintf("(%d)", ns), xpd = TRUE, cex = 0.75, col = "#555555")
 
-## ---- Right: Suncor plume detections mapped over a Denver basemap ------------
+## ---- Right: enhancement along the Suncor survey drives, over a Denver basemap -
 MAR_R <- c(4, 4.5, 3, 3.2)   # right margin holds the legend clear of the edge
 par(mar = MAR_R)
 # Vulcan fossil-CO2 raster as an offline basemap (same source as Figs 1 and S1);
@@ -80,6 +83,8 @@ par(mar = MAR_R)
 }
 if (file.exists(hotf)) {
   H <- read.csv(hotf, stringsAsFactors = FALSE)
+  names(H)[names(H) == "lat"] <- "Latitude"; names(H)[names(H) == "lon"] <- "Longitude"
+  H$CH4_ppmv_enh <- H$enh_p95_ppmv                  # 95th percentile of every sample in the bin
   H <- H[H$site == "SuncorP66" & is.finite(H$Latitude) & is.finite(H$Longitude) &
          is.finite(H$CH4_ppmv_enh), ]
   if (nrow(H)) {
@@ -100,10 +105,10 @@ if (file.exists(hotf)) {
     if (!is.null(bm)) {
       terra::plot(bm, col = rev(grey.colors(64, start = 0.30, end = 0.97)), legend = FALSE,
                   xlim = xlim, ylim = ylim, xlab = "Longitude", ylab = "Latitude",
-                  main = "Suncor refinery survey plume detections", cex.main = 0.95, mar = MAR_R)
+                  main = "Suncor refinery surveys: CH4 enhancement along the drives", cex.main = 0.95, mar = MAR_R)
     } else {
       plot(NA, xlim = xlim, ylim = ylim, xlab = "Longitude", ylab = "Latitude",
-           asp = 1/cos(39.8*pi/180), main = "Suncor refinery survey plume detections", cex.main = 0.95)
+           asp = 1/cos(39.8*pi/180), main = "Suncor refinery surveys: CH4 enhancement along the drives", cex.main = 0.95)
     }
     points(H$Longitude, H$Latitude, pch = 20, cex = 0.5, col = col)
     ty <- ifelse(FAC$type %in% names(pch_fac), FAC$type, "other")
@@ -123,10 +128,10 @@ if (file.exists(hotf)) {
            legend = c("refinery","wastewater"), pch = c(24,25),
            pt.bg = c("#c0392b","#2980b9"))
     legend(x = lx, y = by, xjust = 0, yjust = 0,
-           bty = "n", cex = 0.7, title = "plume ΔCH4", bg = "white",
+           bty = "n", cex = 0.7, title = "ΔCH4 (bin 95th pct)", bg = "white",
            legend = c("lower","higher"), fill = c("#2166AC","#B2182B"))
-  } else { plot.new(); title("No Suncor plume detections found") }
-} else { plot.new(); title("mobile_hotspots.csv not found") }
+  } else { plot.new(); title("No Suncor survey samples found") }
+} else { plot.new(); title("mobile_track_bins.csv not found: run script 03") }
 dev.off()
 message("Wrote figures/FigS4_mobile_plumes.png")
 message(sprintf("Facilities surveyed: %s", paste(sites, collapse = ", ")))
