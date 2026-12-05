@@ -45,22 +45,24 @@ the manuscript and SI; the mapping below is authoritative.
 | Figure 4 panel A alone | Inventory-proportional source attribution | `23_source_attribution.R` | `Fig5_attribution.png` |
 | Figure 4 panel B alone | Gridded ethane-to-methane fossil signature | `25_fossil_signature_map.R` | `Fig6_fossil_signature_map.png` |
 | **Figure S1** | Loop-closure geometry diagnostic | `28_loop_closure_figure.R` | `FigS6_loop_closure.png` |
-| **Figure S2** | CDPHE facility mobile-survey plume detections | `26_mobile_plume_figure.R` | `FigS4_mobile_plumes.png` |
+| **Figure S2** | CDPHE facility surveys: per-survey enhancement and the enhancement along the Suncor drives | `26_mobile_plume_figure.R` | `FigS4_mobile_plumes.png` |
 | **Figure S3** | NOAA ARL Air Resources Car ground plumes | `71_arc_ground_ethane.R` | `FigS15_arc_ground.png` |
 | **Figure S4** | beta_source sweep (endmember sensitivity) | `27_beta_sensitivity.R` | `FigS5_beta_sensitivity.png` |
 | **Figure S5** | Two-endmember (basin + distribution gas) sensitivity | `52_two_endmember_sensitivity.R` | `FigS3b_two_endmember.png` |
 | **Figure S6** | OLS vs RMA vs York estimator comparison | `29_regression_comparison.R` | `FigS7_regression_comparison.png` |
 | **Figure S7** | Fossil fraction and sample size vs the dCH4 plume gate | `34_enh_threshold_sensitivity.R` | `FigS10_enh_threshold.png` |
-| **Figure S8** | Ethane/methane time-alignment sensitivity | `69_ethane_lag_sensitivity.R` (self-contained; estimates its own lags with `R/plume_tracer.R`) | `FigS_lag_sensitivity.png` |
-| **Figure S9** | DJB basin ethane:methane per flight vs published Front Range values | `31_basin_ethane_trend.R` | `FigS8_basin_ethane_trend.png` |
-| **Figure S10** | Gridded EPA GHGI biogenic sources relative to the box and the DJB | `32_biogenic_source_map.R` | `FigS9_biogenic_sources.png` |
-| **Figure S11** | Cell-by-cell comparison with EPA GHGI and GRA2PES | `58_spatial_match.R` (cells from `57_gra2pes_cells.R`) | `FigS13_spatial_match.png` |
-| **Figure S12** | Aircraft slopes downwind of Carbon Mapper sources | `54_carbonmapper_encounters.R` (catalogue from `43`) | `FigS12_carbonmapper_encounters.png` |
-| **Figure S13** | Fossil fraction vs north-easterly flow | `19_wind_fossil.R` | `SI_wind_fossil.png` |
-| **Figure S14** | Leg slope vs upwind direction and GHGI exposure | `53_wind_source_exposure.R` | `FigS11_wind_exposure.png` |
-| **Figure S15** | HRRR-STILT exposure of the urban legs | `64_stilt_djb_exposure.R` | `FigS_stilt_exposure.png` |
-| **Figure S16** | Per-flight urban sampling maps | `20_basemap_figures.R` | `SI_perflight_maps.png` |
-| **Figure S17** | Transect rates downwind of the v2.0beta waste hotspots | `59_v2_pointsource_constraint.R` | `FigS14_v2_pointsource.png` |
+| **Figure S8** | Rolling-background window and percentile sweep | `104_background_grid_sensitivity.R` | `FigS_background_grid.png` |
+| **Figure S9** | Ethane/methane time-alignment sensitivity | `69_ethane_lag_sensitivity.R` (self-contained; estimates its own lags with `R/plume_tracer.R`) | `FigS_lag_sensitivity.png` |
+| **Figure S10** | DJB basin ethane:methane per flight vs published Front Range values | `31_basin_ethane_trend.R` | `FigS8_basin_ethane_trend.png` |
+| **Figure S11** | Gridded EPA GHGI biogenic sources relative to the box and the DJB | `32_biogenic_source_map.R` | `FigS9_biogenic_sources.png` |
+| **Figure S12** | Cell-by-cell comparison with EPA GHGI and GRA2PES | `58_spatial_match.R` (cells from `57_gra2pes_cells.R`) | `FigS13_spatial_match.png` |
+| **Figure S13** | Aircraft slopes downwind of Carbon Mapper sources | `54_carbonmapper_encounters.R` (catalogue from `43`) | `FigS12_carbonmapper_encounters.png` |
+| **Figure S14** | Fossil fraction vs north-easterly flow, and wind roses | `90_flight_summary_windrose.R` (correlation from `19_wind_fossil.R`) | `FigS13_wind_fossil_rose.png` |
+| **Figure S15** | Transect slope vs upwind direction and GHGI exposure | `53_wind_source_exposure.R` | `FigS11_wind_exposure.png` |
+| **Figure S16** | HRRR-STILT footprints of the urban transects | `64_stilt_djb_exposure.R` | `FigS_stilt_exposure.png` |
+| **Figure S17** | Per-flight urban sampling maps | `20_basemap_figures.R` | `SI_perflight_maps.png` |
+| **Figure S18** | Transect rates downwind of the v2.0beta waste hotspots | `59_v2_pointsource_constraint.R` | `FigS14_v2_pointsource.png` |
+| **Figure S19** | The 9 July transect east of the box, with HRRR-STILT | `113_downwind_leg_0709.R` | `FigS_downwind_leg_0709.png` |
 
 There is **no closed-loop flight map**. No AMMBEC flight closes a valid box loop
 (`13_closeloop_diagnostic.R`), so the manuscript reports no closed-loop flux and
@@ -78,26 +80,32 @@ four, so no curtain number can be quoted without the geometry that justifies it.
 
 | Claim in the manuscript | Value | Script | Output |
 |---|---|---|---|
-| Fossil fraction of urban methane, per flight | 2 to 47%, median 29% | `15`, `21` | `table1.csv`, `ratio_method_flux.csv`, `paper_values.json` |
-| Flights whose whole 95% CI lies below 50% | 5 of 6 with an interval | `21` | `paper_values.json` (`ci_below50`) |
-| Emission, CH4:CO scaled by GRA2PES | 4.6 to 10.7 t/h, median 7.6 | `15`, `21` | `emission_estimates.csv` |
-| Emission, CH4:CO2 scaled by Vulcan | 4.1 t/h | `15`, `21` | `emission_estimates.csv` |
-| EPA-NEI seven-county upper bound | 11.1 to 25.8 t/h | `15`, `21` | `emission_estimates.csv`, `paper_values.json` |
-| Endmember sweep, beta 0.04 to 0.20 | adopted 0.102 gives median 29%; crosses 50% only below 0.059 | `27` | `beta_sensitivity.csv`, `beta_breakeven.csv` |
-| Production-area endmember 0.0813 | median 36%, 2 of 7 at or above 50% | `27` | `beta_endmember_ARC.csv` |
-| Data-selection (QC) robustness | max shift 3 percentage points | `22` | `qc_robustness.csv` |
-| Fossil fraction vs north-easterly flow | r = 0.35, n = 7 | `19` | `wind_fossil.csv` |
-| Biogenic source locations (waste vs livestock, per grid cell) | map | `32` | `biogenic_grid.csv` |
+| Fossil fraction of urban methane, per flight (Table 1) | 0 to 36%, median 22% (nine flights) | `15`, `21` | `table1.csv`, `table1_full.csv`, `paper_values.json` |
+| Flights whose whole 95% interval lies below 50% | 6 of 9 | `21` | `paper_values.json` (`ci_below50`) |
+| Emission, CH4:CO scaled by GRA2PES (day-type anchor) | 4.6 to 9.6 t/h, median 6.7, four flights | `15`, `21` | `emission_estimates.csv`, `ratio_method_flux.csv` |
+| Emission, CH4:CO2 scaled by Vulcan | no flight passes the screen (highest r 0.63) | `15` | `ratio_method_flux.csv` |
+| NEI-scaled sensitivity (GRA2PES CO x 1.88) | 8.7 to 18.1 t/h, median 12.6 | `15`, `21` | `emission_estimates.csv`, `paper_values.json` |
+| Endmember sweep, beta 0.04 to 0.20 | 0.102 gives median 22%; median above 50% only below 0.045 | `27` | `beta_sensitivity.csv`, `beta_breakeven.csv` |
+| Regional reference endmembers (0.0813 to 0.110) | median 20 to 28%; no flight at 50% (highest 45% at 0.0813) | `27`, `52` | `beta_endmember_ARC.csv`, `two_endmember_flights.csv` |
+| Two-endmember mixtures | Denver delivered gas: 20 to 28% (37% with the assumed 0.061); East Coast gas crosses 50% at p = 0.38 to 0.87 | `52` | `two_endmember_sensitivity.csv`, `two_endmember_flights.csv` |
+| Data-selection (QC) robustness | median unchanged at 22%; 3 July L2 0 to 11%, 8 July L1 13 to 0% | `22` | `qc_robustness.csv` |
+| Ethane time alignment | lag -1 s; median 21% unshifted, 22% shifted | `66`, `69` | `lag_estimates.csv`, `lag_sensitivity_summary.csv` |
+| Fossil fraction vs north-easterly flow | r = 0.45, p = 0.23, n = 9 | `19` | `wind_fossil.csv` |
 | Gridded EPA GHGI over the box | 2.8 t/h total, 61% of fossil plus biogenic | `14` | `inventory_comparison.csv` |
-| Inventory-proportional allocation | 7.9 t/h total, 26% fossil | `23` | `source_attribution*.csv` |
-| Facility-separation scan (Suncor / Robert Hite) | 6 of 7 flights separable (3 of 7 with the rolling background, SI S12) | `24` | `facility_separation_scan.csv`, `facility_separation_scan_rolling.csv` |
-| Background mode (joined legs vs along-track, SI S4) | median 29% vs 25%; CH4:CO r 0.85 to 0.17 (8 July), 0.91 to 0.58 (3 July L1) | `85` | `background_mode_sensitivity.csv` |
+| Inventory-proportional allocation | 6.7 t/h total, 2.0 fossil and 4.7 biogenic (30% fossil) | `23` | `source_attribution.csv` |
+| Facility-separation scan (Suncor / Metro Water Recovery) | 8 of 8 flights separable (6 of 8 with the rolling background, SI S12) | `24` | `facility_separation_scan.csv`, `facility_separation_scan_rolling.csv` |
+| Background along the continuous flight record (SI S4) | median 23%; the four CH4:CO flights keep r >= 0.7 (4.9 to 8.8 t/h) | `85` | `background_mode_sensitivity.csv` |
+| Background from air above the boundary layer (SI S4) | eight flights: median 18% to 25% (29% with the 5th percentile) | `100` | `background_aloft_sensitivity.csv` |
+| Rolling-background sweep (SI S4, Figure S8) | median 19 to 36% over 45 settings | `104` | `background_grid_summary.csv` |
+| Fixed-background estimators (SI S13.1) | pooled 21.5 to 27%; zero-intercept ratio 39 to 44% (basin 31.5 to 42%) | `112` | `fixed_background_estimators.csv` |
 | Estimator comparison, OLS vs RMA vs York | per flight | `29` | `regression_comparison.csv` |
-| DJB basin ethane:methane, 2024 | campaign median (basin legs) | `31` | `basin_ethane_methane.csv`, `basin_implied_source_ratio.csv` |
-| Denver curtain mass balance, feasibility | per candidate screen | `33` | `denver_curtain_screen.csv`, `denver_curtain_verdict.csv` |
-| Plume-gate sensitivity, fixed 4-flight panel | median 25 to 29%, 29% at 20 ppb | `34` | `enh_threshold_balanced.csv` |
+| DJB basin ethane:methane, 2024 | screened median 0.032 (four flights) | `31` | `basin_ethane_methane.csv`, `basin_summary.csv`, `basin_implied_source_ratio.csv` |
+| HRRR-STILT footprints (SI S9) | basin oil and gas a median 27% of the predicted enhancement (43% if doubled); rho = -0.21 with the transect slope | `64` | `stilt_exposure_summary.csv`, `stilt_exposure_quantities.csv` |
+| Downwind of the v2.0beta waste hotspots (SI S11) | DADS 0.06 t/h biogenic; Metro Water Recovery cell 0.54 t/h (1.39 times v2.0beta) | `59` | `v2_pointsource_summary.csv`, `v2_pointsource_encounters.csv` |
+| Denver curtain mass balance, feasibility | 48 screens, none meets all four conditions | `33` | `denver_curtain_screen.csv`, `denver_curtain_verdict.csv` |
+| Plume-gate sensitivity, fixed six-flight panel | median 23 to 32%, 23% at 20 ppb | `34` | `enh_threshold_balanced.csv` |
 | Plume-gate sweep, all evaluable flights (not comparable across gates) | per gate | `34` | `enh_threshold_summary.csv`, `enh_threshold_sensitivity.csv` |
-| Baseline scatter of dCH4 over urban legs (11 flights with urban legs) | median 4.3 ppb, range 0.6 to 10.0 | `34` | `background_scatter.csv` |
+| Background scatter of dCH4 (19 flights with at least 50 urban-transect samples) | median 3.0 ppb, range 0.6 to 40.6 | `34` | `background_scatter.csv` |
 | Mobile-survey trends, 2023 to 2025 | \|slope\| 0.005 to 0.008 ppmv/yr, p = 0.44 to 0.47 | `06` | `mobile_trend_fits.csv` |
 
 ## Inventory anchors (one-time preparation)
@@ -108,10 +116,10 @@ present; 17 and 18 are run by hand, so the main pipeline runs without the multi-
 
 | Constant | Value | Script | Note |
 |---|---|---|---|
-| `E_CO_DENVER` | 121.5 Gg CO/yr | `18_gra2pes_boxsum_LOCAL.R` | GRA2PES v1.1 total CO, Jul 2023, 171 4-km cells. Primary anchor (box-consistent) |
+| `E_CO_DENVER` | 121.5 Gg CO/yr | `18_gra2pes_boxsum_LOCAL.R` | GRA2PES v1.1 total CO, Jul 2023, 171 4-km cells, mean over all days. The paper scales each flight by its day type instead (`E_CO_WEEKDAY` 126.4, `E_CO_SATURDAY` 114.0) |
 | `E_CO2_DENVER` | 23,622.3 Gg CO2/yr | `16_vulcan_co2_boxsum.R` | Vulcan v4.0 fossil CO2, 2022, 2,856 1-km cells (re-derived 25 Aug 2026; the earlier 23,478 over 2,755 cells is superseded) |
 | `E_CO_NEI` | 292.7 Gg CO/yr | `17_nei_co_metro.R` | EPA 2020 NEI seven-county; ~4x the box, so an upper bound only |
-| `E_CH4_GRA2PES` | 1.69 t/h | `18_gra2pes_boxsum_LOCAL.R` | Box-consistent bottom-up methane, for comparison |
+| `E_CH4_GRA2PES` | 1.69 t/h | `18_gra2pes_boxsum_LOCAL.R` | GRA2PES v1.1 box methane, not used in the paper (it compares GRA2PES v2.0beta, 16.5 t/h, script 57) |
 
 `make_metro_outline.R` is likewise one-time (needs `tigris`); its output, the
 seven-county outline used by the Figure 1 inset, is committed.
@@ -134,10 +142,11 @@ seven-county outline used by the Figure 1 inset, is committed.
 - **Boundary-layer samples.** Wherever aircraft samples (rather than level legs) are
   selected as boundary-layer air, the cutoff is `BL_AGL_MAX_M` = 1500 m above ground
   (`config.R`; scripts 19, 24, 25, 54, 59).
-- **Mixing height.** The Dalek 2 Doppler lidar at Boulder (`METHANE_LIDAR_DIR`). Its record
-  has a gap from 28 June 04 UTC to 1 July; for the one flight in that gap (29 June L1, the
-  curtain screen of script 33) the PUMAS Doppler lidar, in the DJ Basin that afternoon (`METHANE_PUMAS_DIR`),
-  is used and labelled `lidar (PUMAS)`. The two series are never mixed otherwise.
+- **Mixing height.** The airborne Doppler lidar on the Twin Otter (see "Mixing height: airborne
+  Doppler lidar" below). The ground Dalek 2 lidar at Boulder (`METHANE_LIDAR_DIR`) serves the flights
+  without an airborne retrieval and the ground-lidar sensitivity. Its record has a gap from 28 June
+  04 UTC to 1 July; for the 28 and 29 June flights the PUMAS Doppler lidar (`METHANE_PUMAS_DIR`) is
+  used instead and labelled `lidar (PUMAS)`. The two ground series are never mixed otherwise.
 - **CDPHE inlet delay.** Each reading is moved back by the measured delay (21 s CAT,
   17 s EMU) and given the GPS position logged at that earlier time (`R/read_mobile.R`).
 - **Wind directions** are averaged on the circle (vector mean, or circular median in
@@ -147,11 +156,11 @@ seven-county outline used by the Figure 1 inset, is committed.
   samples) over each flight's urban legs joined end to end (basin legs for the basin
   ratio), so near a leg boundary the window spans the neighbouring leg. The along-track
   alternative (background on the continuous flight record) is reported in SI S4: median
-  25% instead of 29%, and two CH4:CO flights would fail r >= 0.7. Script 24 (facility
+  23% instead of 22%, and the four CH4:CO flights keep r >= 0.7. Script 24 (facility
   scan) uses a flight-wide 5th percentile only to locate plume samples near the complex.
 - **Endmembers.** 0.102 is adopted; 0.0813 (2024 production-area ratio), about 0.10 (2021
   basin mass balance, Daley et al.) and 0.110 (Denver delivered gas) are regional
-  reference values (medians 27 to 36%). 0.061 in script 52 is an assumed lean-basin
+  reference values (medians 20 to 28%). 0.061 in script 52 is an assumed lean-basin
   scenario only, not a literature value.
 
 ## Refreshing `results/`
@@ -174,7 +183,7 @@ folder into `results/`, so the committed copies match the manuscript.
 - **17, 18, 36, `make_metro_outline.R`.** One-time preparation, as above (16, the Vulcan box
   sum, is small enough to run inside `run_all.R`). Script 36
   (GRA2PES county downscaling) gives `GRA2PES_BOX_OVER_COUNTY_CO = 0.7789` in `config.R`,
-  behind the 78% box share, the 156 Gg CO and the 8.7 to 20.1 t/h box-scaled NEI range.
+  behind the 78% box share and the 156 Gg CO seven-county GRA2PES total.
 - **37, 38, 39, 40, 41, 44, 45, 46, 67, 68.** Exploratory or superseded (GRA2PES v1/v2 maps and county summaries, GRA2PES sector checks,
   Carbon Mapper overlay, anchor sync, satellite plumes, plume-tracer attribution and
   detection power). Not used for any number in the paper; 40 writes
@@ -189,7 +198,7 @@ folder into `results/`, so the committed copies match the manuscript.
 
 `scripts/86_shiny_export.R` copies the summary CSVs into `shiny/data/` and writes the five
 derived tables the app needs (10-s tracks, leg samples with the paper's enhancements, legs,
-EPA cells over the box, binned CDPHE plume samples). It runs after the pipeline and needs
+EPA cells over the box, every CDPHE survey sample binned at about 50 m). It runs after the pipeline and needs
 `terra` and the GHGI file for the EPA cells. The app (`shiny/app.R`) recomputes nothing but
 the division by the chosen endmember; see `shiny/README.md` for running and deployment.
 
@@ -215,12 +224,12 @@ climb, +1,613 m by GPS against 8,946 by integrating `Vertical_Speed`), so its no
 corrections. `scripts/verify_paper_values.R` holds the expected values for both
 definitions. `scripts/88_transect_maps.R` writes `transects.csv`, `transects_vs_legs.csv`
 and one map plus altitude-time panel per flight (`figures/transects/`). The STILT runs
-(script 64) were made for the original legs and have not been repeated.
+(script 64) use receptors on these transects (rerun 4 Dec 2026 with a fixed random seed).
 
 ## The manuscript document
 
 The Word manuscript and SI are maintained separately from this repository and are
-**not** built by it from scratch; the numbered Python scripts `scripts/47..106_*.py`
+**not** built by it from scratch; the numbered Python scripts `scripts/47..121_*.py`
 (with `scripts/docx_edit_lib.py`, Python 3 and `python-docx`) apply the scripted,
 red-marked edits of each revision to the previous .docx, reading every number they
 write from the outputs. The pipeline's role is to emit every quantity they quote:
@@ -243,7 +252,7 @@ interpolated along the track; script 59 uses the retrievals within 5 min of each
 Four flights have no airborne file (28 June, 11 July L2, 12 July L1 and L2; the 3 July L2 file was
 supplied by the lidar team on 13 Oct 2026, outside the public archive, and lives in
 `instruments/AirborneDL_BLH/` like the others); for
-them the ground lidar at the DSRC (Dalek 2; PUMAS on 29 June) is used. Under strong westerlies
+them the ground lidar at the DSRC (Dalek 2; PUMAS on 28 June) is used. Under strong westerlies
 the DSRC vertical-velocity variance picks up turbulence aloft not connected to the surface
 (S. Baidar), and it exceeds the airborne value on 11 of the 14 Table S1 flights covered by both (as of 14 Oct 2026).
 `METHANE_BLH_SOURCE=ground` reproduces the ground-lidar results as a sensitivity.

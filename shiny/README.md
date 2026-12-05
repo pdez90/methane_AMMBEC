@@ -83,6 +83,6 @@ Rscript -e 'shiny::runApp("shiny")'
 - `epa_cells.csv` is derived from the EPA gridded GHGI (2020 Express Extension) over the
   analysis box; `gra2pes_cells_*.csv` are the 4-km GRA2PES box cells from script 57.
   GRA2PES v2.0beta is a beta product (NOAA CSL, June 2026).
-- `cdphe_hotspots.csv` bins the CDPHE survey plume samples to about 50 m (counts and the
-  95th percentile of the enhancement); the raw survey files are not redistributed.
+- `cdphe_hotspots.csv` bins every CDPHE survey sample to about 50 m (counts and the
+  95th percentile of the enhancement along the drives); the raw survey files are not redistributed.
 - ARL car plumes (`arc_ground_plumes.csv`) are the plume-level York fits of SI section S2.2.
