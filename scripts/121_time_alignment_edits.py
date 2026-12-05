@@ -529,7 +529,7 @@ F = OUT / "figures"
 mm = media_in_order(a.main_out); assert len(mm) == 4, mm
 O.swap_figures(a.main_out, {mm[1]: F / "Fig2_source_mix.png", mm[2]: F / "Fig3_ethane_contrast.png", mm[3]: F / "Fig5_attribution.png"}, set(), "main Figures 2-4")
 sm = media_in_order(a.si_out); assert len(sm) == 19, sm
-SIF = {4: "FigS5_beta_sensitivity", 5: "FigS3b_two_endmember", 6: "FigS7_regression_comparison", 7: "FigS10_enh_threshold",
+SIF = {2: "FigS4_mobile_plumes", 4: "FigS5_beta_sensitivity", 5: "FigS3b_two_endmember", 6: "FigS7_regression_comparison", 7: "FigS10_enh_threshold",
        8: "FigS_background_grid", 9: "FigS_lag_sensitivity", 10: "FigS8_basin_ethane_trend", 12: "FigS13_spatial_match",
        13: "FigS12_carbonmapper_encounters", 14: "FigS13_wind_fossil_rose", 15: "FigS11_wind_exposure", 16: "FigS_stilt_exposure",
        17: "SI_perflight_maps", 18: "FigS14_v2_pointsource", 19: "FigS_downwind_leg_0709"}
