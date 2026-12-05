@@ -518,7 +518,7 @@ M("repeatedly circle the same three facilities over 2023 to 2025", "repeatedly c
 M("The refinery and the terminal lie within the metropolitan area", "The Commerce City and Henderson sites lie within the metropolitan area", "2.2 sites 3")
 M("95th-percentile methane enhancement by facility,", "95th-percentile methane enhancement by site,", "2.2 sites 4")
 M("the airborne campaigns that attributed 52 to 57% of the basin's methane to natural gas in May-June 2010, July-August 2019, and June-August 2023,",
-  "the airborne campaigns of summer 2010, 2019 and 2023 that attributed 52 to 57% of the basin's methane to natural gas,", "5 LA campaigns as in the abstract")
+  "the airborne campaigns of May-June 2010, July-September 2019 and June-August 2023 that attributed 52 to 57% of the basin's methane to natural gas,", "5 LA campaigns, months from Schafer section 2.1")
 S("at three Front Range industrial facilities: a refinery (Suncor P66), a terminal (HEP), and a Collins Aerospace site.",
   "around industrial facilities at three Front Range sites: " + SITES + ".", "S2.1 sites")
 S("The refinery and the terminal are within the metropolitan area", "The Commerce City and Henderson sites are within the metropolitan area", "S2.1 sites 2")
