@@ -306,7 +306,7 @@ ui <- page_navbar(
         tags$small(class = "text-muted", uiOutput("arc_instruments", inline = TRUE))),
       nav_panel("CDPHE facility surveys (2023-2025)",
         layout_sidebar(sidebar = sidebar(width = 260,
-            selectInput("site", "Site", choices = c("Suncor P66 refinery" = "SuncorP66", "HEP terminal" = "HEPTerminal", "Collins Aerospace" = "CollinsAerospace")),
+            selectInput("site", "Site", choices = c("Suncor refinery and Phillips 66 terminal (Commerce City)" = "SuncorP66", "HEP petroleum products terminal (Henderson)" = "HEPTerminal", "Collins Aerospace (Pueblo)" = "CollinsAerospace")),
             tags$small(class = "text-muted", "CDPHE repeated vehicle-based CH4 surveys from 2023 to 2025. Every survey sample is grouped into a bin of about 50 m. Each bin is colored by the 95th percentile of its enhancement above a 2-min rolling background, so the map shows the enhancement along the drives.")),
           layout_columns(col_widths = c(6, 6),
             card(card_header("Enhancement along the drives"), plotOutput("p_cd_map", height = 460)),

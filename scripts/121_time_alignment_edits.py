@@ -509,6 +509,24 @@ M("was disproportionately biogenic,", "was predominantly biogenic,", "5 summary 
 S("lies below every endmember considered.", "lies below the regional reference values and the assumed lean basin ratio; it exceeds only the East Coast distribution-gas ratios (0.019 to 0.037).", "S3 floors 1")
 S("The transect-level floors therefore do not exclude an ethane-poor fossil source,", "The transect-level floors therefore do not exclude a large ethane-poor component in the fossil mixture,", "S3 floors 2")
 
+# ---- 5 Dec: CDPHE survey sites described as CDPHE and EPA describe them; Schafer campaigns as its abstract does ----
+SITES = ("the Suncor refinery and the Phillips 66 terminal, both in Commerce City and surveyed together (the Suncor site below), "
+         "the Holly Energy Partners petroleum products terminal in Henderson (HEP), and the Collins Aerospace site in Pueblo")
+M("of three Front Range industrial facilities: a refinery (Suncor P66), a gas terminal (HEP), and a Collins Aerospace site.",
+  "of industrial facilities at three Front Range sites: " + SITES + ".", "2.2 sites")
+M("repeatedly circle the same three facilities over 2023 to 2025", "repeatedly circle the same three sites over 2023 to 2025", "2.2 sites 2")
+M("The refinery and the terminal lie within the metropolitan area", "The Commerce City and Henderson sites lie within the metropolitan area", "2.2 sites 3")
+M("95th-percentile methane enhancement by facility,", "95th-percentile methane enhancement by site,", "2.2 sites 4")
+M("the airborne campaigns that attributed 52 to 57% of the basin's methane to natural gas in May-June 2010, July-August 2019, and June-August 2023,",
+  "the airborne campaigns of summer 2010, 2019 and 2023 that attributed 52 to 57% of the basin's methane to natural gas,", "5 LA campaigns as in the abstract")
+S("at three Front Range industrial facilities: a refinery (Suncor P66), a terminal (HEP), and a Collins Aerospace site.",
+  "around industrial facilities at three Front Range sites: " + SITES + ".", "S2.1 sites")
+S("The refinery and the terminal are within the metropolitan area", "The Commerce City and Henderson sites are within the metropolitan area", "S2.1 sites 2")
+S("the per-survey enhancements at each facility and", "the per-survey enhancements at each site and", "S2.1 sites 3")
+S("methane enhancement at each facility across all 2023 to 2025 surveys", "methane enhancement at each site across all 2023 to 2025 surveys", "Figure S2 sites")
+S("showing that the Suncor refinery has the highest median per-survey enhancement", "showing that the Suncor site has the highest median per-survey enhancement", "Figure S2 sites 2")
+
+
 
 
 
