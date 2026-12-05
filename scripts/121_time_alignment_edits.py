@@ -526,6 +526,15 @@ S("the per-survey enhancements at each facility and", "the per-survey enhancemen
 S("methane enhancement at each facility across all 2023 to 2025 surveys", "methane enhancement at each site across all 2023 to 2025 surveys", "Figure S2 sites")
 S("showing that the Suncor refinery has the highest median per-survey enhancement", "showing that the Suncor site has the highest median per-survey enhancement", "Figure S2 sites 2")
 
+# ---- final pass, 5 Dec: one unit spelling (t/h), "transects" for the last two "legs", US spelling ----
+M("(t/hr)", "(t/h)", "Table 1 units", count=2)
+M("(~5 to 10 t/hr)", "(~5 to 10 t/h)", "5 units 1"); M("(~31 t/hr)", "(~31 t/h)", "5 units 2"); M("(~38 t/hr)", "(~38 t/h)", "5 units 3")
+M("The urban legs were planned to sample", "The urban transects were planned to sample", "5 transects")
+S("(t/hr)", "(t/h)", "SI table units", count=3); S("(kg/hr)", "(kg/h)", "Table S9 units")
+S("rarely suited urban legs planned upwind", "rarely suited urban transects planned upwind", "S1.2 transects")
+S("flight plans centred on the basin", "flight plans centered on the basin", "S13.1 spelling")
+
+
 
 
 
