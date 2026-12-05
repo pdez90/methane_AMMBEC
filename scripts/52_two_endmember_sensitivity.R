@@ -142,7 +142,7 @@ legend("topleft", bty = "n", cex = 0.78, ncol = 2,
        legend = c(sprintf("beta_dist = %.3f%s", BETA_DIST, c(rep(" (other cities)", 5), " (Denver, PSCo Jun-Jul 2024)")),
                   sprintf("beta_DJB = %.4g", BETA_DJB)),
        col = c(cols, rep("gray40", 3)), lty = c(rep(1, 6), lt), lwd = c(rep(2, 6), 2.2, 1.4, 1.4))
-title(main = sprintf("Two-endmember sensitivity (within-leg slopes; median %.4f, break-even beta_eff %.3f)", med_slope, be),
+title(main = sprintf("Two-endmember sensitivity (within-transect slopes; median %.4f, break-even beta_eff %.3f)", med_slope, be),
       cex.main = 0.85)
 dev.off()
 

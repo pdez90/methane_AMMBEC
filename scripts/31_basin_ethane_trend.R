@@ -186,7 +186,7 @@ if (has_years) {
   arrows(2024, basin_range[1], 2024, basin_range[2], angle = 90, code = 3,
          length = 0.04, col = "#c0392b", lwd = 2)
   points(2024, basin_med, pch = 19, col = "#c0392b", cex = 1.6)
-  text(2024, basin_med, "AMMBEC 2024\n(this work, basin legs)", pos = 2, cex = 0.65, col = "#c0392b")
+  text(2024, basin_med, "AMMBEC 2024\n(this work, basin transects)", pos = 2, cex = 0.65, col = "#c0392b")
 } else {
   n <- nrow(B)
   ymax <- max(c(good, if (!is.null(LIT)) LIT$ratio else NULL, SOURCE_C2H6_CH4), na.rm = TRUE) * 1.15
@@ -218,7 +218,7 @@ if (has_years) {
   abline(h = SOURCE_C2H6_CH4_ARC, lty = 2, col = "#1b7837", lwd = 1.4)
   text(par("usr")[2], SOURCE_C2H6_CH4_ARC, sprintf("production-area ratio  %.4f", SOURCE_C2H6_CH4_ARC),
        pos = 4, cex = 0.58, col = "#1b7837", xpd = NA)
-  mtext(sprintf("filled = passes reliability screen; x = fails it (slope <= 0, r < %.1f, or fewer than %d contributing legs). Dotted gray: published Front Range values.", R_MIN_BASIN, MIN_LEGS_USED),
+  mtext(sprintf("filled = passes reliability screen; x = fails it (slope <= 0, r < %.1f, or fewer than %d contributing transects). Dotted gray: published Front Range values.", R_MIN_BASIN, MIN_LEGS_USED),
         side = 3, line = 0.1, cex = 0.55, col = "grey40")
 }
 dev.off()

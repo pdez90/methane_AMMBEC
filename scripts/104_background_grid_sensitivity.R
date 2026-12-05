@@ -113,7 +113,7 @@ par(mfrow = c(1, 2), mar = c(4.5, 4.5, 3, 1))
 wl <- ifelse(is.finite(WINDOWS), as.character(WINDOWS), "const")
 M <- xtabs(median_fossil_pct ~ percentile + window_samples, summ)
 image(seq_along(WINDOWS), seq_along(QS), t(M), col = hcl.colors(20, "YlOrRd", rev = TRUE), zlim = c(0, 50),
-      xaxt = "n", yaxt = "n", xlab = "Background window (samples; const = whole flight)", ylab = "Background percentile (%)",
+      xaxt = "n", yaxt = "n", xlab = "Background window (samples; const = all urban-transect samples)", ylab = "Background percentile (%)",
       main = "Campaign median fossil fraction (%)")
 axis(1, seq_along(WINDOWS), wl); axis(2, seq_along(QS), 100 * QS)
 for (i in seq_along(WINDOWS)) for (j in seq_along(QS)) text(i, j, M[j, i], cex = 0.95)

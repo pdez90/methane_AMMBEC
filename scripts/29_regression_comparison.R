@@ -68,7 +68,7 @@ FIG <- file.path(OUT_DIR, "figures"); dir.create(FIG, showWarnings = FALSE, recu
 png(file.path(FIG, "FigS7_regression_comparison.png"), width = 1500, height = 900, res = 140)
 # Deeper bottom margin: the axis labels now carry the Pearson r for each flight.
 par(mfrow = c(1, 2), mar = c(11, 4.2, 3, 1))
-cols <- c(OLS = "#7f8c8d", RMA = "#2e86c1", York = "#c0392b", `York within-leg` = "#1b7f5a")
+cols <- c(OLS = "#7f8c8d", RMA = "#2e86c1", York = "#c0392b", `York within-transect` = "#1b7f5a")
 # Panel A: fossil fraction. All four are pooled fits except the last, which centres
 # each leg first (the Table 1 estimator since 12 Sep 2026).
 M <- t(as.matrix(cmp[, c("ff_ols","ff_rma","ff_york","ff_york_within")]))

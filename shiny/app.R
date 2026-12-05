@@ -18,7 +18,7 @@ TWO  <- rd("two_endmember_sensitivity.csv")
 PL   <- rd("perleg_fossil_fraction.csv")
 LEGS <- rd("legs.csv"); TR <- rd("tracks.csv"); US <- rd("urban_samples.csv"); BSM <- rd("basin_samples.csv")
 WF   <- rd("wind_fossil.csv"); ST <- rd("stilt_exposure_legs.csv"); STS <- rd("stilt_exposure_summary.csv")
-ARC  <- rd("arc_ground_plumes.csv"); ARCR <- rd("arc_ground_ratios.csv"); ARCS <- rd("arc_ground_summary.csv")
+ARC  <- rd("arc_ground_plumes.csv"); ARCR <- rd("arc_ground_ratios.csv"); ARCA <- rd("arc_ground_ambient.csv"); ARCS <- rd("arc_ground_summary.csv")
 CDH  <- rd("cdphe_hotspots.csv"); CDT <- rd("mobile_trends.csv"); CDF <- rd("mobile_trend_fits.csv")
 FSG  <- rd("fossil_signature_grid.csv"); SMC <- rd("spatial_match_cells.csv")
 EPA  <- rd("epa_cells.csv"); G20 <- rd("gra2pes_cells_v2.0beta.csv"); G20S <- rd("gra2pes_cells_v2.0beta_summary.csv")   # GRA2PES v1.1 methane is not used
@@ -301,7 +301,8 @@ ui <- page_navbar(
           card(card_header("Plumes crossed, by class"), plotOutput("p_arc_map", height = 600)),
           card(card_header("Ethane:methane ratio of ethane-bearing plumes"), plotOutput("p_arc_hist", height = 600),
             tags$small(class = "text-muted", "Each plume slope is a York fit to the plume's samples. An 'ethane-bearing' plume needs r ≥ 0.7 and a slope ≥ 0.01. An 'ethane-free' plume needs |r| < 0.3 and a slope < 0.01."))),
-        card(card_header("Per-day ambient fits (gated construction, as for the aircraft)"), DTOutput("t_arc")),
+        card(card_header("Per-day ambient fits (all samples with ΔCH4 above 20 ppb, as for the aircraft)"), DTOutput("t_arc"),
+          tags$small(class = "text-muted", "One York slope per day and region over every sample whose methane enhancement exceeds 20 ppb. The paper quotes the medians of the daily slopes within the flight window (28 June to 13 July): 0.020 inside the box (9 days) and 0.059 in the basin (10 days).")),
         tags$small(class = "text-muted", uiOutput("arc_instruments", inline = TRUE))),
       nav_panel("CDPHE facility surveys (2023-2025)",
         layout_sidebar(sidebar = sidebar(width = 260,
@@ -683,7 +684,7 @@ server <- function(input, output, session) {
     r <- bg_rows()
     out <- data.frame(Flight = r$label, `Within-transect slope` = signif(r$slope, 3), `Fossil % at β` = round(r$ff),
                       `Fossil %, paper's background` = round(r$ff_paper), `Gated samples` = r$n_gated, `Gated samples, paper` = r$n_gated_paper,
-                      `Transects in fit` = r$n_legs, check.names = FALSE)
+                      `Transects with gated samples` = r$n_legs, check.names = FALSE)
     datatable(out, rownames = FALSE, options = list(dom = "t", pageLength = 12), class = "compact stripe")
   })
 
@@ -762,13 +763,18 @@ server <- function(input, output, session) {
     if (is.na(an)) return(NULL)
     if (an == "g2401") HTML(sprintf(paste0("Methane comes from the Picarro G2401-m (the best CH4 precision of the car's three CH4 analyzers) and ethane from the Aeris MIRA Ultra, as in the paper (SI section S2.2). ",
       "The two instruments sample through separate lines, so each day's G2401 methane is shifted onto the Aeris time base by the lag that maximizes the correlation of their 61-s high-passed methane (%s). The Aeris methane identifies the calibration cycles, which are removed."),
-      gsub(" ", ", ", gsub(":", ": ", lags))))
+      paste(vapply(strsplit(strsplit(lags, " ")[[1]], ":"), function(p) { d <- as.Date(p[1], "%Y%m%d")
+        sprintf("%d %s: %s s", as.integer(format(d, "%d")), month.abb[as.integer(format(d, "%m"))], p[2]) }, ""), collapse = ", ")))
     else HTML("Methane and ethane both come from the Aeris MIRA Ultra (scripts run with METHANE_ARC_CH4=aeris). The paper uses the Picarro G2401-m methane.")
   })
   output$t_arc <- renderDT({
-    r <- ARCR; r$date <- as.Date(r$date, "%Y%m%d")
-    out <- data.frame(Date = r$date, Region = r$region, `Samples (gated)` = r$n, Plumes = r$n_plumes, `Plumes fitted` = r$n_plumes_fit,
-                      `Pooled slope` = r$slope, `95% CI` = ifelse(is.finite(r$lo), sprintf("%s to %s", r$lo, r$hi), ""), check.names = FALSE)
+    r <- if (!is.null(ARCA)) ARCA else ARCR; validate(need(!is.null(r), "no data")); r$date <- as.Date(as.character(r$date), "%Y%m%d")
+    r$region <- ifelse(r$region == "urban", "inside the box", r$region)
+    out <- if (!is.null(ARCA)) data.frame(Date = r$date, Region = r$region, `Samples (gated)` = r$n, `Ambient slope (mol/mol)` = r$slope, r = r$r,
+                                          `Median ΔCH4 (ppb)` = r$ch4_enh_median_ppb,
+                                          `In flight window` = ifelse(r$date >= as.Date("2024-06-28") & r$date <= as.Date("2024-07-13"), "yes", "no"), check.names = FALSE)
+           else data.frame(Date = r$date, Region = r$region, `Samples (gated)` = r$n, Plumes = r$n_plumes, `Plumes fitted` = r$n_plumes_fit,
+                           `Pooled plume slope` = r$slope, `95% CI` = ifelse(is.finite(r$lo), sprintf("%s to %s", r$lo, r$hi), ""), check.names = FALSE)
     datatable(out, rownames = FALSE, options = list(dom = "tp", pageLength = 12), class = "compact stripe")
   })
   output$p_cd_map <- renderPlot({
@@ -835,7 +841,7 @@ server <- function(input, output, session) {
     d <- matched(); if (nrow(d) < 4) return(NULL)
     cls <- function(x) ifelse(x < 1/3, "biogenic", ifelse(x > 2/3, "fossil", "mixed"))
     ct <- suppressWarnings(cor.test(d$air, d$inv, method = "spearman"))
-    tags$small(class = "text-muted", sprintf("%d cells. Aircraft median %.2f, inventory median %.2f. Spearman ρ = %.2f (p = %.2f). Class agreement %.0f%%. The inventory is more fossil in %d of %d cells.",
+    tags$small(class = "text-muted", sprintf("%d cells. Aircraft median %.3f, inventory median %.2f. Spearman ρ = %.2f (p = %.2f). Class agreement %.0f%%. The inventory is more fossil in %d of %d cells.",
       nrow(d), median(d$air), median(d$inv), ct$estimate, ct$p.value, 100 * mean(cls(d$air) == cls(d$inv)), sum(d$inv > d$air), nrow(d)))
   })
   output$t_inv <- renderDT({
