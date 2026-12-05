@@ -468,6 +468,48 @@ S("The strongest enhancements cluster around the refinery and along the roads bo
 S("Right: every plume detection from the Suncor surveys, mapped and colored by enhancement, over a Denver basemap (Vulcan fossil-CO2, the same offline layer used in Figures 1 and S16)",
   "Right: methane enhancement along every Suncor survey drive. All samples are grouped into bins of about 50 m, and each bin is colored by the 95th percentile of its enhancement above the 2-min rolling background. The basemap is Vulcan fossil-CO2, the same offline layer used in Figures 1 and S17", "Figure S2 right panel")
 
+# ---- claims review, 5 Dec: statements in methods, results and discussion made exact ----
+CMP = [r for r in rd("carbonmapper_denver_plumes.csv") if r["gas"] == "CH4" and r["kg_hr"] not in ("", "NA")]
+cmin = lambda pf: round(min(float(r["kg_hr"]) for r in CMP if r["platform"] == pf) / 1000, 2)
+check("Carbon Mapper smallest quantified plumes", (cmin("Tanager"), cmin("ISS"), cmin("Global Airborne Observatory")), (0.14, 0.30, 0.02))
+CD = rd("co_diurnal_sensitivity.csv"); f3 = [float(r["factor_window3h"]) for r in CD]
+check("CO 3-h factors", (round(min(f3), 1), round(max(f3), 1)), (0.9, 1.7))
+M("against a co-emitted combustion tracer, CO or CO2,", "against a combustion tracer emitted across the same area, CO or CO2,", "1 tracer wording")
+M("plume thresholds, roughly 0.1 t CH4/h for the satellite observations and lower for the airborne platform.",
+  "plume thresholds: the smallest quantified plumes in this catalogue are 0.14 (Tanager-1), 0.30 (EMIT) and 0.02 t CH4/h (airborne observatory).", "2.5 detection thresholds")
+M("using criteria fixed before examining any trace-gas measurements.",
+  "using criteria that involve no trace-gas measurement and were fixed before any fit was run on the resulting transects.", "3.1 transect criteria")
+M("Plumes were flagged where the enhancement exceeded three times a robust noise scale, σ,",
+  "Where plumes were flagged (the ARL car, section S2.2), the criterion was an enhancement exceeding three times a robust noise scale, σ,", "3.2 plume flag scope")
+M("We applied this background-and-enhancement procedure identically", "We applied the background-and-enhancement calculation identically", "3.2 procedure scope")
+M("With the ground-based measurements collected by the CDPHE facility surveys and the ARL car, the procedure was used to isolate plumes (sections S2.1-S2.2).",
+  "With the ground-based measurements, the procedure gave the methane enhancements along the CDPHE survey drives and isolated the plumes crossed by the ARL car (sections S2.1-S2.2).", "3.2 ground use")
+M("lies below every endmember considered, including the assumed lean basin ratio", "lies below the regional reference values and the assumed lean basin ratio", "3.3 floors 1")
+M("do not exclude an ethane-poor fossil source (section S3)", "do not exclude a large ethane-poor component in the fossil mixture (section S3)", "3.3 floors 2")
+M("Using this lower, conditional range would", "Using this lower, conditional value would", "3.3 conditional value")
+M("so the regression is driven by co-emitted plume air and not background variability", "so the regression is driven by plume air and not background variability", "3.4 plume air")
+M(", or to 7.3 to 9.3 t", "; including the 3 h before sampling gives factors of 0.9 to 1.7 and 7.3 to 9.3 t", "3.4 diurnal 1")
+M("/h if the 3 h before sampling are included (section S6)", "/h (section S6)", "3.4 diurnal 2")
+M("also includes summertime biogenic respiration.", "also includes summertime biospheric exchange, daytime uptake by vegetation as well as respiration.", "3.4 biosphere 1")
+M("this criterion also reduces biogenic influence by excluding flights in which respiration weakens the",
+  "this criterion also reduces biospheric influence by excluding flights in which that exchange weakens the", "3.4 biosphere 2")
+M("cannot eliminate the respiration contribution entirely", "cannot eliminate the biospheric contribution entirely", "3.4 biosphere 3")
+M("falls within the range of previous airborne urban estimates.", "falls within the range of previous urban estimates.", "4.1 previous estimates")
+M("Ordinary least squares and York agree closely across the campaign,", "Ordinary least squares and pooled York agree within 2 percentage points on eight of the nine flights,", "4.1 estimators")
+M("consistent with summertime biogenic", "consistent with summertime biospheric exchange of", "4.2 biosphere")
+M("against 0.025 observed. Thus, even after accounting for transport, both inventories imply",
+  "against 0.025 observed (the predictions assume source ratios of 0.102 for oil and gas and 0.110 for distribution and post-meter gas). Thus, even after accounting for transport and at these source ratios, both inventories imply", "4.3 STILT source ratios")
+M("contrast with previous urban airborne methane studies.", "contrast with previous urban methane studies, most of them airborne.", "5 previous studies")
+M("are 58 to 65% for Los Angeles,", "are 58 to 65% for Los Angeles from on-road surveys in June 2013,", "5 LA on-road")
+M("because the underlying campaigns were also conducted during the warm season, in May-June 2010,",
+  "because its measurements were also made during the warm season: the on-road surveys in June 2013, and the airborne campaigns that attributed 52 to 57% of the basin's methane to natural gas in May-June 2010,", "5 LA campaigns")
+M("in this campaign, because summertime biogenic", "in this campaign, which is consistent with summertime biospheric exchange of", "5 biosphere 1")
+M("CO2 weakens the CH4:CO2 correlation", "CO2 weakening the CH4:CO2 correlation", "5 biosphere 2")
+M("was disproportionately biogenic,", "was predominantly biogenic,", "5 summary wording")
+S("lies below every endmember considered.", "lies below the regional reference values and the assumed lean basin ratio; it exceeds only the East Coast distribution-gas ratios (0.019 to 0.037).", "S3 floors 1")
+S("The transect-level floors therefore do not exclude an ethane-poor fossil source,", "The transect-level floors therefore do not exclude a large ethane-poor component in the fossil mixture,", "S3 floors 2")
+
+
 
 
 

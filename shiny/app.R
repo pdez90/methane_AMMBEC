@@ -111,7 +111,7 @@ ui <- page_navbar(
     card(card_header("Caveats"),
       tags$ul(class = "small-note",
         tags$li("The flights were designed for a mass balance over the oil-and-gas basin, not over the city. The emission rates therefore come from enhancement ratios scaled by inventory CO and are less certain than the source mix."),
-        tags$li(if (!is.null(DIU)) sprintf("The CO anchor is the 24-hour mean GRA2PES CO for the flight's day type (weekday or Saturday). Because GRA2PES CO peaks in the afternoon, matching the hours of the flights instead would raise the emissions to %.1f-%.1f t/h, or to %.1f-%.1f t/h if the 3 h before sampling are included.",
+        tags$li(if (!is.null(DIU)) sprintf("The CO anchor is the 24-hour mean GRA2PES CO for the flight's day type (weekday or Saturday). Because GRA2PES CO peaks in the afternoon, matching the hours of the flights instead would raise the emissions to %.1f-%.1f t/h. Including the 3 h before sampling gives %.1f-%.1f t/h.",
                                            min(DIU$E_window_t_hr), max(DIU$E_window_t_hr), min(DIU$E_window3h_t_hr), max(DIU$E_window3h_t_hr)) else "The CO anchor is the 24-hour mean GRA2PES CO for the flight's day type."),
         tags$li("GRA2PES v2.0beta is a beta product (NOAA CSL, June 2026) whose methods are still being documented. The app shows only its 4-km cells over the box."),
         tags$li("The CDPHE surveys (2023-2025) did not coincide with the flights. The ARL car drove during the campaign, but mostly along the northern edge of the box."),
@@ -173,7 +173,7 @@ ui <- page_navbar(
             h6("A blended endmember"),
             p("Urban fossil methane can mix basin gas with distribution leakage. The two-endmember card below the sweep therefore combines a basin ratio with a distribution-gas ratio across every mixture share p (SI section S3, Figure S5). With Denver's delivered gas, the median stays at 20-28% for the regional basin values. Only the ethane-poor East Coast gas, at a distribution share of 58-87%, would push it past 50%."),
             h6("Two checks from the campaign itself"),
-            p("Under the two-component model, an atmospheric slope cannot exceed the effective endmember. The steepest well-correlated transect slopes (0.024-0.044) are therefore lower limits on β. All of them lie below every endmember considered, so they neither exclude an ethane-poor source nor tighten the bound. ",
+            p("Under the two-component model, an atmospheric slope cannot exceed the effective endmember. The steepest well-correlated transect slopes (0.024-0.044) are therefore lower limits on β. All of them lie below the regional reference values and the assumed 0.061, so they neither exclude a large ethane-poor component in the fossil mixture nor tighten the bound. ",
               "The basin transects give ambient ratios of 0.019-0.035. If oil and gas supply about half of the basin enhancement, these imply a source ratio near 0.064. That value is above the 0.045 break-even and consistent with the reported decline in basin ethane since 2015, but it depends on the assumed share. Using it would raise the campaign median to about 35% without changing the conclusion.")))))),
 
   nav_panel("Background",
