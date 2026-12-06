@@ -540,6 +540,11 @@ M("We derived ethane-to-methane ratios here from the G2401 CH4, which has the be
   "Because the two analyzers sample through separate lines, we shifted each day's G2401 record by the lag (-1 to +2 s) that maximized the correlation between the two analyzers' methane records (section S2.2).", "2.3 car analyzers")
 M("Its coverage of the city is limited:", "The car's coverage of the city is limited:", "2.3 antecedent")
 
+# ---- 6 Dec: section 3.1 transect rule in plain words (same rule, R/transects.R) ----
+M('Successive measurements are added to each candidate transect as long as two criteria are met: the next 1-s measurement lies within ±50 m of the transect’s running median GPS altitude, and the 20-s running circular mean ground track remains within 30° of its initial heading, defined as the circular mean over the first 10 s. Interruptions of up to 20 consecutive samples that fail either criterion are bridged only if the sample that follows the interruption meets both, ensuring that candidates begin and end with samples that meet both criteria.',
+  'A candidate transect grows one second at a time for as long as two criteria are met. First, the next 1-s measurement lies within ±50 m of the median GPS altitude of the transect so far. Second, the aircraft’s direction of travel over the ground, smoothed over 20 s, stays within 30° of its starting direction, defined as the mean direction over the transect’s first 10 s (directions are averaged as angles on a circle, so that 359° and 1° average to 0°). A run of up to 20 consecutive samples that fail either criterion does not end the transect, provided that the sample after the run meets both. Every transect therefore begins and ends with a sample that meets both criteria.', "3.1 transect rule wording")
+
+
 
 
 
