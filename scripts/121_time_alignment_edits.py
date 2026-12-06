@@ -534,6 +534,13 @@ S("(t/hr)", "(t/h)", "SI table units", count=3); S("(kg/hr)", "(kg/h)", "Table S
 S("rarely suited urban legs planned upwind", "rarely suited urban transects planned upwind", "S1.2 transects")
 S("flight plans centred on the basin", "flight plans centered on the basin", "S13.1 spelling")
 
+# ---- 6 Dec: section 2.3 sentence on the car's analyzers made clear; alignment stated as script 71 does it ----
+M("We derived ethane-to-methane ratios here from the G2401 CH4, which has the best CH4 precision of the three, with the Aeris C2H6 aligned to it in time (section S2.2).",
+  "We derived ethane-to-methane ratios from the methane measured by the G2401, the most precise of the three methane analyzers, and the ethane measured by the Aeris. "
+  "Because the two analyzers sample through separate lines, we shifted each day's G2401 record by the lag (-1 to +2 s) that maximized the correlation between the two analyzers' methane records (section S2.2).", "2.3 car analyzers")
+M("Its coverage of the city is limited:", "The car's coverage of the city is limited:", "2.3 antecedent")
+
+
 
 
 
