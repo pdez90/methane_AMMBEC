@@ -11,7 +11,7 @@ HRRR-STILT (scripts 64 and 113) was rerun with a fixed random seed, so its numbe
 
 Run: python3 scripts/121_time_alignment_edits.py MAIN_IN SI_IN MAIN_OUT SI_OUT --outputs OUT_DIR
 """
-import sys, csv, re, zipfile, argparse, difflib, statistics as st
+import sys, csv, re, copy, zipfile, argparse, difflib, statistics as st
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import docx
@@ -544,13 +544,140 @@ M("Its coverage of the city is limited:", "The car's coverage of the city is lim
 M('Successive measurements are added to each candidate transect as long as two criteria are met: the next 1-s measurement lies within ±50 m of the transect’s running median GPS altitude, and the 20-s running circular mean ground track remains within 30° of its initial heading, defined as the circular mean over the first 10 s. Interruptions of up to 20 consecutive samples that fail either criterion are bridged only if the sample that follows the interruption meets both, ensuring that candidates begin and end with samples that meet both criteria.',
   'A candidate transect grows one second at a time for as long as two criteria are met. First, the next 1-s measurement lies within ±50 m of the median GPS altitude of the transect so far. Second, the aircraft’s direction of travel over the ground, smoothed over 20 s, stays within 30° of its starting direction, defined as the mean direction over the transect’s first 10 s (directions are averaged as angles on a circle, so that 359° and 1° average to 0°). A run of up to 20 consecutive samples that fail either criterion does not end the transect, provided that the sample after the run meets both. Every transect therefore begins and ends with a sample that meets both criteria.', "3.1 transect rule wording")
 
+# ---- 7 Dec: section 3.2 reorganized under four subheadings (P. deSouza's draft). Every statement was checked against
+# R/enhancements.R, scripts 03 and 71, and SI sections S2, S4 and S13. Changes to the draft: the car's plume flag also
+# requires 50 ppb; the aloft background is the median of that air and exists on eight flights; the pooled fit and the summed
+# ratio use the samples that pass the inclusion threshold; "analysis box" as elsewhere. Equations (1) and (2) are kept as they are.
+SEC32 = [
+ ("H3", "Background estimation and plume detection"),
+ ("P", "We estimated a background and an enhancement for CH4, C2H6, CO, and CO2 from the aircraft, CH4 and C2H6 from the NOAA ARL mobile laboratory, "
+       "and CH4 from the CDPHE facility surveys. For each 1-Hz concentration series X(t), we estimated the background as the rolling 5th percentile within "
+       "a moving window of width w and defined the enhancement, ΔX, as the departure from that background:"),
+ ("EQ", 1), ("EQ", 2),
+ ("P", "For the ARL mobile laboratory, we flagged plumes where the methane enhancement exceeded both 50 ppb and three times a robust empirical noise "
+       "scale, σ (section S2.2). We estimated this scale for each day's drive from the below-median enhancements, ΔX_{quiet}, which we treated as "
+       "representative of relatively quiet periods: σ = 1.4826 × median(|ΔX_{quiet} − median(ΔX_{quiet})|). The factor 1.4826 makes the median "
+       "absolute deviation consistent with the standard deviation for an untruncated Gaussian distribution.{{cite}} Because we used only below-median "
+       "enhancements, we interpret σ as an empirical noise scale rather than a direct estimate of the instrument standard deviation. This approach "
+       "reduces the influence of large plume spikes on the detection threshold."),
+ ("H3", "Implementation across measurement platforms"),
+ ("P", "We selected w to exceed the typical plume-crossing time while remaining short enough to track changes in the background. For the aircraft, "
+       "which traveled at approximately 70 m/s and sampled broad urban-scale enhancements, we used a 300-sample window (5 minutes, or approximately "
+       "20 km). For the CDPHE survey vehicle, which repeatedly sampled narrow plumes near individual facilities, we used a window of approximately "
+       "2 minutes. At street level, the local baseline can vary over a few hundred meters as the vehicle turns corners, encounters diffuse emissions "
+       "from nearby sources, or experiences shifts in wind direction. For the ARL mobile laboratory, whose drives consisted mainly of long transits "
+       "through the basin rather than circuits of individual facilities, we used a 5-minute window (sections S2.1–S2.2)."),
+ ("P", "For the aircraft source-apportionment and emission-rate analyses, we applied the rolling window to the urban transects of each flight joined "
+       "end to end (or to the basin transects for the basin ratio, section S5). Near transect boundaries, the window can therefore include samples "
+       "from adjacent transects. This approach uses the relatively clean air sampled on neighboring urban transects as the reference, with the aim "
+       "of retaining urban-scale enhancements (section S4). For the grid-cell map of airborne ethane-to-methane ratios, which uses all boundary-layer "
+       "samples rather than only identified transects, we applied the same 300-sample window along the continuous flight record (section S7.1, "
+       "Figure S12). The facility-separation analysis in section S12, which locates plumes near a single complex, instead uses a flight-wide 5th percentile."),
+ ("H3", "Sensitivity to background definition"),
+ ("P", "A moving-window background can remove part of a broad, sustained methane enhancement. If the removed signal is disproportionately "
+       "fossil-derived, the inferred fossil fraction could be biased downward. We therefore tested a single background per flight, the median of the "
+       "air sampled above the boundary layer. For the eight flights with such measurements, the median fossil fraction increased from 18% under the "
+       "primary approach to 25% with this background and to 29% with the 5th percentile of that air in place of its median. No flight reached 50% "
+       "under either alternative (section S4)."),
+ ("P", "Because the primary regression includes a separate intercept for each transect (section 3.3), subtracting a constant background does not "
+       "change the fitted slope for a fixed set of samples. Background choice can nevertheless affect the slope by changing which samples satisfy "
+       "the inclusion threshold (ΔCH4 > 20 ppb) and, when a moving window is used, by altering the longer-scale variation within each transect."),
+ ("P", "Applying the moving window along the continuous flight record rather than the concatenated urban transects yielded a campaign-median fossil "
+       "fraction of 23%. Varying the window length from 60 to 1,800 samples and the background percentile from the 1st to the 25th, or using a "
+       "single percentile of all urban-transect samples within each flight, yielded campaign medians of 19–36% (section S4, Figure S8). Some of the "
+       "largest changes occurred on the three flights with the widest uncertainty intervals (Table 1)."),
+ ("H3", "Sensitivity to transect-specific intercepts and regional transport"),
+ ("P", "Because the aircraft sampled within the urban area rather than downwind of it, methane and ethane enhancements that are uniform across a "
+       "transect are absorbed into its intercept and do not contribute to the fitted slope. The primary estimator is therefore most sensitive to "
+       "sources that produce spatial variability within each urban pass. To assess the effect of excluding uniform enhancements, we tested three "
+       "fixed backgrounds per flight: the 1st percentile of the full flight record, the 5th percentile of the urban-transect samples, and the median "
+       "of the air sampled above the boundary layer (available for eight flights). Fitting a single York regression through the urban-transect "
+       "samples that passed the inclusion threshold, with one intercept per flight rather than one per transect, yielded campaign-median fossil "
+       "fractions of 22–27%."),
+ ("P", "We also calculated the ratio of summed ethane to summed methane enhancements above each fixed background over the same samples, without "
+       "fitting an intercept. This approach retains enhancements that are uniform across transects and yielded campaign medians of 39–44%, with at "
+       "most two of the nine flights reaching or exceeding 50%. These higher estimates include methane and ethane transported into the city as well "
+       "as those emitted within it. They could therefore overestimate Denver’s fossil fraction if the imported methane is more fossil-rich than the "
+       "methane emitted locally, but they do not constitute a formal upper bound."),
+ ("P", "Two observations suggest that regional transport contributes to the enhancements above the fixed backgrounds. First, applying the "
+       "summed-enhancement calculation to basin transects from the same flights yielded campaign medians of 32–42%, similar to those over Denver. "
+       "Second, on seven of the nine flights, methane concentrations at the upwind edge of the analysis box exceeded those in its downwind half, "
+       "indicating that the incoming air was already enriched. Together, these observations are consistent with a substantial regional contribution, "
+       "including methane advected from the Denver-Julesburg basin, although they do not quantify the imported fraction (section S13)."),
+ ("P", "Across the background definitions and alternative estimators tested here, non-fossil methane remained predominant in the campaign-median "
+       "estimate. The magnitude of the inferred fossil fraction nevertheless depends on whether the estimator captures within-transect variability "
+       "or the total enhancement above a fixed background, which includes regional contributions."),
+]
 
+# the numbers the section states that no earlier block checks (the aloft, track and grid values are checked above)
+F32 = rd("fixed_background_estimators_table.csv"); tri = lambda k: [[None if v.strip() == "-" else int(v) for v in r[k].split("/")] for r in F32]
+med3 = lambda k: [st.median(x[j] for x in tri(k) if x[j] is not None) for j in range(3)]
+check("3.2 pooled medians", med3("pooled"), [27, 27, 21.5]); check("3.2 summed-ratio medians", med3("ratio"), [44, 39, 40])
+check("3.2 basin summed-ratio medians", med3("ratio_basin"), [42, 35, 31.5])
+check("3.2 flights at or above 50%", [sum(x[j] is not None and x[j] >= 50 for x in tri("ratio")) for j in range(3)], [2, 0, 0])
+check("3.2 aloft background on eight flights", sum(x[2] is not None for x in tri("ratio")), 8)
+check("3.2 upwind edge above downwind half", sum(float(r["dch4"]) < 0 for r in F32), 7)
 
+def reorganize_32(d):
+    from docx.text.paragraph import Paragraph
+    from docx.oxml.ns import qn
+    ps = d.paragraphs
+    i0 = [i for i, p in enumerate(ps) if p.text.strip() == "3.2. Background and enhancement"]
+    i1 = [i for i, p in enumerate(ps) if p.text.strip().startswith("3.3. ")]
+    if len(i0) != 1 or len(i1) != 1 or i1[0] <= i0[0]: sys.exit("section 3.2: headings not found once each")
+    head, old = ps[i0[0]], ps[i0[0] + 1:i1[0]]
+    for p in old:
+        if p._p.find(".//" + qn("w:commentRangeStart")) is not None or p._p.find(".//" + qn("w:commentReference")) is not None:
+            sys.exit("section 3.2: a paragraph to replace carries a comment")
+    eq = {}
+    for p in old:
+        m_ = re.search(r"\((1|2)\)\s*$", p.text)
+        if m_ and p._p.find(".//" + qn("m:oMath")) is not None: eq[int(m_.group(1))] = p
+    if sorted(eq) != [1, 2]: sys.exit(f"section 3.2: equations found {sorted(eq)}")
+    cp = [p for p in old if "1.4826" in p.text]
+    hl = cp[0]._p.findall(qn("w:hyperlink")) if len(cp) == 1 else []
+    if len(hl) != 1 or "".join(t.text or "" for t in hl[0].iter(qn("w:t"))) != "18": sys.exit("section 3.2: citation 18 not found once")
+    cite = hl[0]
+    body = next(p for p in old if len(p.text) > 80)           # a body paragraph: its paragraph properties are the template
+    blank = next(p for p in old if not p.text.strip() and p._p.find(".//" + qn("m:oMath")) is None)
+    for p in old:
+        if p._p is not eq[1]._p and p._p is not eq[2]._p: p._p.getparent().remove(p._p)
+    def new_para(after, tmpl):
+        e = copy.deepcopy(tmpl._p)
+        for ch in list(e):
+            if ch.tag != qn("w:pPr"): e.remove(ch)
+        after._p.addnext(e); return Paragraph(e, head._parent)
+    def fill(p, text):
+        for tok in re.split(r"(_\{[^}]*\}|\{\{cite\}\})", text):
+            if not tok: continue
+            if tok == "{{cite}}": p._p.append(cite); continue
+            sub = tok.startswith("_{")
+            r = p.add_run(tok[2:-1] if sub else tok); r.font.color.rgb = L.RED
+            if sub: r.font.subscript = True
+    last, prev_kind = head, "H2"
+    for kind, val in SEC32:
+        if kind == "EQ":
+            last = new_para(last, blank); eq[val]._p.getparent().remove(eq[val]._p); last._p.addnext(eq[val]._p); last = eq[val]
+        elif kind == "H3":
+            last = new_para(last, body); last.style = d.styles["Heading 3"]; fill(last, val)
+        else:
+            if prev_kind in ("P", "EQ"): last = new_para(last, blank)
+            last = new_para(last, body); fill(last, val)
+        prev_kind = kind
+    new = d.paragraphs
+    j0 = next(i for i, p in enumerate(new) if p.text.strip() == "3.2. Background and enhancement")
+    j1 = next(i for i, p in enumerate(new) if p.text.strip().startswith("3.3. "))
+    got = [p.text for p in new[j0 + 1:j1] if p.text.strip()]
+    want = [re.sub(r"_\{([^}]*)\}", r"\1", v).replace("{{cite}}", "18") for k, v in SEC32 if k != "EQ"]
+    if [g for g in got if not re.search(r"\((1|2)\)\s*$", g)] != want: sys.exit("section 3.2: rebuilt text differs from the intended text")
+    if [int(re.search(r"\((\d)\)\s*$", g).group(1)) for g in got if re.search(r"\((1|2)\)\s*$", g)] != [1, 2]: sys.exit("section 3.2: equations out of place")
+reorganize_32(main)
 
-
-
-
-
+# the summed-enhancement ratio is described as section 3.2 now describes it: not a formal bound
+M("including air carried in from the basin, gives at most 39 to 44%.", "including air carried in from the basin, gives 39 to 44%.", "abstract summed ratio")
+M("would raise the campaign median to 39 to 44%, an upper bound that includes methane advected from the basin, because the same calculation gives 32 to 42% over the basin itself",
+  "would raise the campaign median to 39 to 44%, a value that includes methane advected from the basin: the same calculation gives 32 to 42% over the basin itself", "5 summed ratio")
+S("and report the zero-intercept ratio as an upper bound: if the whole enhancement", "and report the zero-intercept ratio as a sensitivity case, not as a formal bound: if the whole enhancement", "S13.1 summed ratio")
 
 # ---- SI tables ----------------------------------------------------------------------------------------------
 t3 = si.tables[2]
