@@ -554,13 +554,19 @@ M('Successive measurements are added to each candidate transect as long as two c
 # 150 samples either side of a sample in the flight's urban-transect samples joined in time order (R/enhancements.R, scripts 15 and 21).
 def _window_reach():
     tr = [r for r in rd("transects.csv") if r["flight"] in FL and int(r["n_urban"]) > 0]
-    tot = cross = 0
+    tot = cross = n_short = cross_short = 0                  # *_short: samples on the transects shorter than the window
     for f_ in FL:
         n = [int(r["n_urban"]) for r in sorted((r for r in tr if r["flight"] == f_), key=lambda r: r["t_start"])]
         lab = [k for k, m_ in enumerate(n) for _ in range(m_)]; N = len(lab)
-        cross += sum(lab[max(0, i - 150)] != lab[i] or lab[min(N - 1, i + 150)] != lab[i] for i in range(N)); tot += N
-    return len(tr), sum(int(r["n_urban"]) < 300 for r in tr), tot, round(100 * cross / tot)
-WIN_NTR, WIN_SHORT, WIN_N, WIN_PCT = _window_reach()
+        for i in range(N):
+            c = lab[max(0, i - 150)] != lab[i] or lab[min(N - 1, i + 150)] != lab[i]
+            cross += c; tot += 1
+            if n[lab[i]] < 300: n_short += 1; cross_short += c
+    check("samples on the short transects; of these, window reaches another transect; same for the longer transects",
+          [n_short, cross_short, cross - cross_short], [2254, 2074, 9150])
+    return len(tr), sum(int(r["n_urban"]) < 300 for r in tr), tot, round(100 * cross / tot), round(100 * n_short / tot)
+WIN_NTR, WIN_SHORT, WIN_N, WIN_PCT, WIN_SHORT_PCT = _window_reach()
+check("% of urban-transect samples on the short transects", WIN_SHORT_PCT, 9)
 check("urban transects and in-box samples on the nine flights", [WIN_NTR, WIN_N], [58, 24158])
 check("urban transects shorter than the window; % of samples whose window reaches another transect", [WIN_SHORT, WIN_PCT], [23, 46])
 _bm = {r["flight"]: r for r in rd("background_mode_sensitivity.csv")}
@@ -596,8 +602,9 @@ SEC32 = [
  # ground (config BL_AGL_MAX_M), which is a fixed height and not a measured boundary layer. SI numbers here are the old ones.
  ("P", "For the aircraft source-apportionment and emission-rate analyses, we applied the rolling window to the urban transects of each flight joined "
        "end to end in the order flown (or to the basin transects for the basin ratio, section S5). The window therefore often extends onto a neighboring "
-       f"transect, which can differ in time, position, and altitude. On the nine flights with estimable urban slopes, {WIN_SHORT} of the {WIN_NTR} urban "
-       f"transects are shorter than the window, and for {WIN_PCT}% of the urban-transect samples the window reaches another transect. The background of a "
+       f"transect, which can differ in time, position, and altitude. On the nine flights with estimable urban slopes, the window reaches another transect "
+       f"for {WIN_PCT}% of the urban-transect samples: nearly all of the samples on the {WIN_SHORT} of {WIN_NTR} urban transects that are shorter than the "
+       f"window ({WIN_SHORT_PCT}% of the samples), and those within 150 samples of the point where a longer transect joins its neighbor. The background of a "
        "sample is thus set by the lowest concentrations within the window, whether these lie on its own transect or on a neighboring one. Section 3.3.4 "
        "compares this choice with a window applied along the continuous flight record (section S4.2). For the grid-cell map of airborne ethane-to-methane "
        "ratios (Figure S12), which pools all samples inside the analysis box below 1.5 km above ground rather than only those on identified transects, we "
@@ -1113,8 +1120,9 @@ S("above the boundary layer (section S4; not available", "above the boundary lay
 
 # ---- 7 Dec (later): SI S4.2 and (old numbering) S7.1 brought in line with the corrected background paragraph of main section 3.2
 S("Near a transect boundary, the window therefore includes samples from neighboring transects, even if those transects were separated in time or space.",
-  f"The window therefore often includes samples from neighboring transects: on the nine flights of Table 1, {WIN_SHORT} of the {WIN_NTR} urban transects are "
-  f"shorter than the window, and for {WIN_PCT}% of the urban-transect samples the window reaches another transect. The background of a sample is thus set by "
+  f"The window therefore often includes samples from neighboring transects: on the nine flights of Table 1, the window reaches another transect for {WIN_PCT}% "
+  f"of the urban-transect samples, namely nearly all of the samples on the {WIN_SHORT} of {WIN_NTR} urban transects that are shorter than the window "
+  f"({WIN_SHORT_PCT}% of the samples) and those within 150 samples of the point where a longer transect joins its neighbor. The background of a sample is thus set by "
   "the lowest concentrations within the window, whether on its own transect or on a neighboring one, even if those transects were separated in time, "
   "position or altitude.", "S4.2 window reach")
 S("This approach removes more of the broad urban enhancement and reduces the number of samples exceeding the 20 ppb threshold on most flights "

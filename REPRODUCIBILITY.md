@@ -154,9 +154,12 @@ seven-county outline used by the Figure 1 inset, is committed.
 - **Units.** Emission rates are t/h (t CH4/h).
 - **Aircraft background.** `add_enhancements()` runs the rolling 5th percentile (300
   samples) over each flight's urban legs joined end to end (basin legs for the basin
-  ratio). The window often spans a neighbouring leg: on the nine Table 1 flights, 23 of the 58
-  urban legs are shorter than the window, and for 46% of the urban samples the window reaches
-  another leg (`transects.csv`; checked in script 121). The along-track
+  ratio). The window often spans a neighbouring leg: on the nine Table 1 flights it reaches
+  another leg for 46% of the urban samples (11,224 of 24,158). These are two separate counts
+  from the 23 of 58 urban legs shorter than the window: those legs hold 9% of the samples
+  (2,254, of which 2,074 have a window reaching another leg), and the other 9,150 lie within
+  150 samples of the point where a longer leg joins its neighbour (`transects.csv`; checked
+  in script 121). The along-track
   alternative (background on the continuous flight record) is reported in SI S4: median
   23% instead of 22%, and the four CH4:CO flights keep r >= 0.7. Script 24 (facility
   scan) uses a flight-wide 5th percentile only to locate plume samples near the complex.
@@ -564,7 +567,9 @@ paper's setting, analysis box). No output of the pipeline changed.
 The paragraph of main section 3.2 on how the rolling background is applied was checked against scripts 15, 21, 24,
 25 and 31. Three statements were corrected, there and in SI S4.2 and S8.1. (1) The window does not reach another
 transect only "near transect boundaries": on the nine Table 1 flights, 23 of the 58 urban transects are shorter than
-the 300-sample window, and for 46% of the urban-transect samples the window reaches another transect. (2) The
+the 300-sample window, and for 46% of the urban-transect samples the window reaches another transect (the short
+transects hold 9% of the samples; most of the 46% lies within 150 samples of the point where a longer transect joins
+its neighbour, and the text now says so). (2) The
 sentence giving the joined-transect background an aim ("retaining urban-scale enhancements") is replaced by what the
 calculation does (the lowest concentrations within the window, on the sample's own transect or a neighbouring one)
 and by the measured comparison with the continuous-record window (fewer samples above 20 ppb on seven flights, more
