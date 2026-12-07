@@ -1238,6 +1238,15 @@ append_sentences(si, "show positive relationships (r = 0.37 and 0.80).",
   "less, and the interval is 0 to 15%. Without 5, 8 and 10 July L1, the median of the other six flights is 28% (range 0 to 36%).", "S3.5 three flights")
 si_split_before(si, "On 5 and 8 July the methane enhancements barely exceeded the threshold: of the 102", "S3.5 three flights in their own paragraph")
 
+# ---- 7 Dec (later): section 4.2, the source of the winds named at the point of use. They are the aircraft's in situ winds (WS and WD of
+# the flight files, measured by the AIMMS probe), averaged in script 19 over every in-box sample below 1.5 km above ground.
+_wf = {r["flight"]: r for r in WF}
+check("3 July L2 wind (m/s, deg) and NE share on 5, 10, 9 and both 13 July flights",
+      [_wf["20240703_R0_L2"]["mean_WS"], _wf["20240703_R0_L2"]["wd_from"]] + [_wf[f_]["pct_from_NE"] for f_ in ("20240705_R0_L1", "20240710_R0_L1", "20240709_R0", "20240713_R0_L1", "20240713_R0_L2")],
+      ["10.4", "299", "70", "50", "39", "77", "68"])
+M("computed from the aircraft winds, is weakly", "computed from the in situ winds measured by the aircraft's AIMMS probe (section 2.4), is weakly", "4.2 wind source 1")
+M("(10.4 m/s from about 300°)", "(10.4 m/s from about 300°; the aircraft wind averaged over in-box samples below 1.5 km above ground)", "4.2 wind source 2")
+
 # ---- references to sections, Figures and Tables in bold throughout (formatting only; the colour of the text is not changed)
 REFNUM = r"S?\d+(?:\.\d+)*[a-z]?"
 REFPAT = re.compile(r"\b(?P<w>[Ss]ections?|Figures?|Tables?)\s+(?P<first>%s(?:\s*[-–]\s*%s)?)(?P<rest>(?:(?:,\s*(?:and\s+)?|\s+and\s+)%s(?:\s*[-–]\s*%s)?)*)" % ((REFNUM,) * 4))

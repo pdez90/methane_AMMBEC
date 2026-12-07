@@ -613,3 +613,10 @@ between 13% (within-transect) and 80% (pooled York). On 10 July L1 the transects
 4.1). Low correlation alone does not widen an interval: 3 July L2 has r = -0.09 and an interval of 0 to 15%. The median
 of the other six flights is 28% (range 0 to 36%), from the Table 1 slopes. Script 121 checks each value.
 
+### 7 December 2026 (later): source of the winds named in section 4.2
+
+The wind-direction paragraphs of section 4.2 now say at the point of use that the winds are the aircraft's in situ
+measurements (AIMMS probe; `WS` and `WD` of the flight files) and that the flight value (for example 10.4 m/s from about
+300 deg on 3 July L2) is their average over every in-box sample below 1.5 km above ground (`scripts/19_wind_fossil.R`:
+scalar-mean speed, unit-vector mean direction, share of samples from 22.5 to 90 deg). No number changed.
+
