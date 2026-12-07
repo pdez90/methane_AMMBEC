@@ -1139,6 +1139,68 @@ S("For each of the 26 aircraft cells (0.02 degree) with a local York ethane:meth
   "spanning at least 50 ppb, the minimum we required for a local slope. "
   "For each of the 26 aircraft cells (0.02 degree) with a local York ethane:methane slope, the fossil fraction", "S7.1 aircraft cells")
 
+# ---- 7 Dec (later): the comparison with the car in section 4.1 and SI S2.2, checked against script 71 and arc_ground_ambient.csv.
+# The numbers stand. Three statements are corrected: the car's fit is not "the same analysis" (one York slope per day with a single
+# intercept and the background along the day's record, against one intercept per transect for the flights); "a median over 9 days" is
+# the median of nine daily slopes, with the range across days; and the two ranges overlap but are not of similar width (the car's
+# largest daily slope is 61% fossil at the adopted endmember, against at most 36% for a flight).
+_am = [r for r in rd("arc_ground_ambient.csv") if r["region"] == "urban" and "20240628" <= r["date"] <= "20240713"]
+_as = sorted(float(r["slope"]) for r in _am)
+check("car, in-box daily slopes in the flight window: days, median, lowest, highest",
+      [len(_as), round(st.median(_as), 3), round(_as[0], 3), round(_as[-1], 3)], [9, 0.020, -0.002, 0.062])
+check("car, day of the largest in-box slope and its fossil % at 0.102; least samples in a daily fit",
+      [max(_am, key=lambda r: float(r["slope"]))["date"], round(100 * _as[-1] / 0.102), min(int(r["n"]) for r in _am) >= 30], ["20240713", 61, True])
+check("car, driving days in the flight window", sum("20240628" <= r["date"] <= "20240713" for r in rd("arc_ground_coverage.csv")), 11)
+check("largest flight fossil %", max(ff), 36)
+M("A ground check supports the airborne slopes. Specifically, applying the same analysis to the NOAA ARL car's 1 Hz record inside the box yields an ambient ratio of 0.020",
+  "A ground comparison is consistent with the airborne slopes. For each day's drive of the NOAA ARL car, we fitted one York slope to the 1 Hz samples inside the box above the "
+  "same 20 ppb threshold, with the same 300-sample background window applied along the day's record and a single intercept per day, because a drive has no transects. "
+  "The median of the nine daily slopes is 0.020", "4.1 car comparison 1")
+M(" as a median over 9 days (-0.002 to 0.062), compared with 0.022", " (range -0.002 to 0.062), compared with a median of 0.022", "4.1 car comparison 2")
+M(" (-0.002 to 0.037) for the flights. Thus both the street-level platform and the aircraft report urban enhancement ratios of similar central value and spread, "
+  "although the car sampled mainly the northern edge of the box (section S2.2).",
+  " across the nine flights (range -0.002 to 0.037). The two platforms thus give similar medians and overlapping ranges. The car's range extends higher: its largest daily "
+  "slope, on 13 July, corresponds to a fossil fraction of 61% at the adopted endmember, whereas no flight exceeds 36%. The car sampled mainly the industrial northern edge "
+  "of the box (section S2.2).", "4.1 car comparison 3")
+S("(range: -0.002 to 0.062 across nine days)", "(range: -0.002 to 0.062 across the nine days with at least 30 measurements above 20 ppb inside the box; the two other drives in the flight window had fewer)", "S2.2 nine days")
+S("the two platforms produced similar medians and ranges.",
+  "the two platforms produced similar medians and overlapping ranges, although the car's fit has one intercept per day and the aircraft's one per transect. "
+  "The car's range extends higher: its largest daily ratio, on 13 July, corresponds to a fossil fraction of 61% at the adopted endmember, against at most 36% for a flight.", "S2.2 ranges")
+
+# ---- 7 Dec (later): the 9 July transect east of the city (section 4.1, old SI S13.2). The main text said the summed-enhancement ratio
+# was attributed "to regional air arriving from the north, not to the city" without giving the grounds, and more firmly than the SI
+# ("largely", "only partly downwind of the city"). The grounds are now stated with their numbers, and the limits with them: methane and
+# CO are correlated on the southern half of the stretch, where the box holds up to 42% of the footprint. SI: the one stretch with a
+# different ratio is named, and the same-flight in-box and basin ratios (Table S12, old numbering) are quoted. Old SI numbers here.
+_f = lambda lev, band, k: float(DW[(lev, band)][k])
+check("9 July low pass at box latitudes: ratio, ethane intercept, wind, r(CH4, CO); r on the southern and northern halves",
+      [round(_f("low", "box", "ratio_zero_intercept"), 3), round(_f("low", "box", "intercept_ppb"), 1), DW[("low", "box")]["wind_from_deg"], DW[("low", "box")]["wind_vector_ms"],
+       DW[("low", "box")]["r_ch4_co"], DW[("low", "south")]["r_ch4_co"], DW[("low", "north")]["r_ch4_co"]], [0.052, 0.7, "357", "3.6", "-0.2", "0.65", "-0.29"])
+check("9 July ratios: low pass over the basin, high pass at box latitudes, low pass at 39.95-40.05 N (with n and median dCH4)",
+      [round(_f("low", "basin", "ratio_zero_intercept"), 3), round(_f("high", "box", "ratio_zero_intercept"), 3), round(_f("low", "39.95-40.05", "ratio_zero_intercept"), 3),
+       DW[("low", "39.95-40.05")]["n"], round(_f("low", "39.95-40.05", "dch4_median_ppb"))], [0.055, 0.052, 0.032, "177", 93])
+check("9 July footprint in the box, low pass north of 40.05 N (median, max %)", [pc(st.median(gv("low_north", "foot_share_box"))), pc(max(gv("low_north", "foot_share_box")))], [2, 6])
+_fb = {r["flight"]: r for r in rd("fixed_background_estimators.csv")}["20240709_R0"]
+check("9 July, 1st-percentile background: in-box and basin ratios and fossil %",
+      [round(float(_fb["ratio_p01flight"]), 3), round(float(_fb["ratio_basin_p01flight"]), 3), _fb["fossil_ratio_p01flight"], _fb["fossil_ratio_basin_p01flight"]], [0.054, 0.050, "53", "49"])
+check("9 July in-box r(CH4, CO)", {r["flight"]: r for r in rd("background_mode_sensitivity.csv")}["20240709_R0"]["r_co_joined"], "0.85")
+M("with no intercept, unsurprisingly yields a higher ratio on this transect", "with no intercept, yields a higher ratio on this transect", "4.1 9 July ratio 1")
+M(", 51%). We attribute that ratio to regional air arriving from the north, not to the city. The same ratio appears farther north on the transect, over the basin, and again near the top "
+  "of the boundary layer. In addition, HRRR-STILT indicates that only about a fifth (median 19%) of the transect’s footprint, the area whose surface emissions it was sensitive to, "
+  "lay inside the box (section S13.2, Figure S19).",
+  ", 51%), because the fitted line has a positive ethane intercept (0.7 ppb). We attribute this ratio largely to regional air arriving from the north rather than to the city. "
+  "The wind on the transect was from the north (357°, 3.6 m/s), and HRRR-STILT indicates that only about a fifth (median 19%) of the footprint of this part of the transect, "
+  "the area whose surface emissions it was sensitive to, lay inside the box. The same ratio appears where the influence of the city is smaller still: farther north on the transect, "
+  "over the basin (0.055), and near the top of the boundary layer (0.052). Methane and CO, which were correlated inside the box on this flight (r = 0.85), were correlated only on the "
+  "southern half of this stretch (r = 0.65) and not on its northern half (r = -0.29). A contribution from the city therefore cannot be excluded at the southern end, where the box "
+  "holds up to 42% of the footprint (section S13.2, Figure S19).", "4.1 9 July ratio 2")
+S("so it is a property of the air mass over the whole transect and not of the part of it east of the city.",
+  "so it is a property of the air mass along the transect: with the same background, the ratio is 0.054 over this flight's in-box "
+  "transects and 0.050 over its basin transects (53 and 49%; Table S12). One stretch departs from it, the 177 methane-rich samples at 39.95 to 40.05°N (median enhancement 93 ppb), "
+  "which give 0.032. The ratio is therefore not specific to the part of the transect east of the city.", "S13.2 same ratio")
+S("is largely the signature of regional air arriving from the basin under northerly flow (S13.1).",
+  "is largely the signature of regional air arriving from the north, across the basin (S13.1).", "S13.2 from the north")
+
 # ---- references to sections, Figures and Tables in bold throughout (formatting only; the colour of the text is not changed)
 REFNUM = r"S?\d+(?:\.\d+)*[a-z]?"
 REFPAT = re.compile(r"\b(?P<w>[Ss]ections?|Figures?|Tables?)\s+(?P<first>%s(?:\s*[-–]\s*%s)?)(?P<rest>(?:(?:,\s*(?:and\s+)?|\s+and\s+)%s(?:\s*[-–]\s*%s)?)*)" % ((REFNUM,) * 4))

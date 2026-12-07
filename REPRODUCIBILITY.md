@@ -578,3 +578,28 @@ ground, a fixed height and not a measured boundary layer; SI S8.1 now states how
 at least 12 samples above 20 ppb, 26 with a 50 ppb span and a local slope). Script 121 checks each of these numbers
 against `transects.csv`, `background_mode_sensitivity.csv` and `fossil_signature_grid.csv`. The explorer's Background
 and Inventories pages use the same wording. No analysis script or result changed.
+
+### 7 December 2026 (later): comparison with the car (section 4.1, SI S2.2) checked against script 71
+
+The numbers stand (car: median of nine daily in-box slopes 0.020, range -0.002 to 0.062; flights: 0.022, -0.002 to
+0.037). The wording is corrected in three places. The car's fit is not "the same analysis" as the flights': script 71
+fits one York slope per day with a single intercept to the in-box samples above 20 ppb, with the 300-sample background
+along the day's record, whereas the flights have one intercept per transect. "A median over 9 days" is now "the median
+of the nine daily slopes", with the range across days (nine of the 11 drives in the flight window; 1 and 8 July had
+fewer than 30 samples above 20 ppb inside the box). "Similar central value and spread" is now "similar medians and
+overlapping ranges": the car's largest daily slope (13 July, 0.062) is 61% fossil at the adopted endmember, against at
+most 36% for a flight. Script 121 checks these values against `arc_ground_ambient.csv` and `arc_ground_coverage.csv`.
+
+### 7 December 2026 (later): the 9 July transect east of the city (section 4.1, SI S5.2), grounds for the attribution
+
+The main text attributed the summed-enhancement ratio on this transect (0.052, 51%) "to regional air arriving from the
+north, not to the city" without giving the grounds, and more firmly than the SI. It now reads "largely ... rather than
+to the city" and gives the grounds with their numbers, all from `downwind_leg_0709_fits.csv` and
+`downwind_leg_0709_stilt.csv`: northerly wind on the transect (357 deg, 3.6 m/s); a median of 19% of the footprint
+inside the box; the same ratio north of 40.05 N (0.055; 2% of the footprint in the box) and on the high pass (0.052);
+and methane correlated with CO only on the southern half (r = 0.65; -0.29 on the northern half; 0.85 inside the box).
+The limit is stated with them: at the southern end the box holds up to 42% of the footprint, so a contribution from
+the city cannot be excluded. SI S5.2 now names the one stretch with a different ratio (39.95 to 40.05 N, 177 samples,
+0.032) and quotes the same flight's in-box and basin ratios with the same background (0.054 and 0.050; Table S5).
+Script 121 checks each value. No analysis script or result changed.
+
