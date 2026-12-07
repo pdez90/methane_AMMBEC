@@ -620,3 +620,13 @@ measurements (AIMMS probe; `WS` and `WD` of the flight files) and that the fligh
 300 deg on 3 July L2) is their average over every in-box sample below 1.5 km above ground (`scripts/19_wind_fossil.R`:
 scalar-mean speed, unit-vector mean direction, share of samples from 22.5 to 90 deg). No number changed.
 
+### 7 December 2026 (later): a caveat on the excess near the wastewater cell (section 4.3, SI S12)
+
+The crossings downwind of the v2.0beta cell that contains the Metro Water Recovery plant give a median biogenic rate 1.4
+times the inventory's waste emissions in the upwind fetch. Section 4.3 and SI S12 now say that this is the weaker of the two
+waste results and why. The Tower Road landfill cell lies 16 km from the plant's cell on a bearing of 85 deg, outside the
+12 km fetch (`v2_pointsource_hotspots.csv`). On six of the 12 crossings the wind along the crossed segment was within 25 deg
+of that bearing (`v2_pointsource_encounters.csv`, `wd_deg`); the five of these with an ethane split give a median of 2.1
+times the inventory (1.1 to 6.1), the six others 1.2 times (0.2 to 3.2; winds from 19 to 54 deg). The groups overlap, so
+the text says only that ethane-free methane from Tower Road may contribute. Script 121 checks each value. No result changed.
+

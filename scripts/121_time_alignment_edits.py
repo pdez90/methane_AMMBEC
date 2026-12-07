@@ -1247,6 +1247,36 @@ check("3 July L2 wind (m/s, deg) and NE share on 5, 10, 9 and both 13 July fligh
 M("computed from the aircraft winds, is weakly", "computed from the in situ winds measured by the aircraft's AIMMS probe (section 2.4), is weakly", "4.2 wind source 1")
 M("(10.4 m/s from about 300°)", "(10.4 m/s from about 300°; the aircraft wind averaged over in-box samples below 1.5 km above ground)", "4.2 wind source 2")
 
+# ---- 7 Dec (later): section 4.3 and (old numbering) SI S11, a caveat on the excess near the wastewater cell. The Tower Road landfill
+# cell lies 16 km from the wastewater cell on a bearing of 85 deg, outside the 12 km fetch; on six of the 12 crossings the wind along
+# the crossed segment was within 25 deg of that bearing (the paper's downwind criterion), and those crossings give the larger excesses.
+import math
+_hs = {r["hotspot_id"]: r for r in rd("v2_pointsource_hotspots.csv")}
+_dy = (float(_hs["2"]["lat"]) - float(_hs["3"]["lat"])) * 111.0
+_dx = (float(_hs["2"]["lon"]) - float(_hs["3"]["lon"])) * 111.0 * math.cos(math.radians(float(_hs["3"]["lat"])))
+TR_BRG, TR_KM = math.degrees(math.atan2(_dx, _dy)) % 360, math.hypot(_dx, _dy)
+check("Tower Road cell from the wastewater cell: bearing (deg), distance (km)", [round(TR_BRG), round(TR_KM)], [85, 16])
+_en = [r for r in rd("v2_pointsource_encounters.csv") if r["hotspot_id"] == "3" and r["hotspot_in_fetch"] in ("True", "TRUE")]
+_east = [r for r in _en if abs((float(r["wd_deg"]) - TR_BRG + 180) % 360 - 180) <= 25]
+_rest = [r for r in _en if r not in _east]
+_rat = lambda rows: sorted(float(r["ratio_bio_over_v2waste"]) for r in rows if r["ratio_bio_over_v2waste"] not in ("", "NA", "NaN"))
+check("wastewater-cell crossings: all, with wind within 25 deg of Tower Road, of those with an ethane split", [len(_en), len(_east), len(_rat(_east))], [12, 6, 5])
+check("ratio to v2.0beta waste in the fetch, wind from Tower Road: median, lowest, highest", [round(st.median(_rat(_east)), 1), round(_rat(_east)[0], 1), round(_rat(_east)[-1], 1)], [2.1, 1.1, 6.1])
+check("ratio to v2.0beta waste in the fetch, other crossings: n, median, lowest, highest", [len(_rat(_rest)), round(st.median(_rat(_rest)), 1), round(_rat(_rest)[0], 1), round(_rat(_rest)[-1], 1)], [6, 1.2, 0.2, 3.2])
+check("wind direction of the other crossings (deg)", [min(int(float(r["wd_deg"])) for r in _rest), max(int(float(r["wd_deg"])) for r in _rest)], [19, 54])
+check("largest v2.0beta waste in the fetch of a wastewater-cell crossing (t/h): Tower Road's 5.51 is not in it", max(float(r["v2_fetch_waste_t_hr"]) for r in _en) < 0.5, True)
+M("than the inventory assigns to it. Together with",
+  "than the inventory assigns to it. The excess near the plant is the less certain of the two results. A factor of 1.4 lies within the uncertainty of single-transect rates, and on "
+  "six of the 12 crossings the wind came from within 25° of the direction of the Tower Road landfill, about 16 km east of the plant's cell and outside the upwind area compared, so "
+  "ethane-free methane from that landfill may contribute to it (section S11). Together with", "4.3 Tower Road caveat")
+S("and more biogenic methane around the wastewater plant than v2.0beta places in its cell. Together with",
+  "and more biogenic methane around the wastewater plant than v2.0beta places in its cell. The second of these results is the weaker. A factor of 1.4 is within the uncertainty of "
+  "single-transect rates, the plant cannot be separated from the adjacent refinery (section S12), and the Tower Road landfill cell lies 16 km from the plant's cell on a bearing of 85°, "
+  "outside the 12 km fetch. On six of the 12 crossings the wind along the crossed segment was within 25° of that bearing, so that the landfill was roughly upwind of both the cell and the "
+  "crossing. The five of these with an ethane split give a median of 2.1 times the v2.0beta waste emissions in the fetch (1.1 to 6.1), against 1.2 times (0.2 to 3.2) for the six crossings "
+  "with wind from 19 to 54°. The two groups overlap, and the comparison cannot show that landfill methane reached the crossings, but ethane-free methane from Tower Road may contribute "
+  "to the excess attributed here to the wastewater cell. Together with", "S11 Tower Road caveat")
+
 # ---- references to sections, Figures and Tables in bold throughout (formatting only; the colour of the text is not changed)
 REFNUM = r"S?\d+(?:\.\d+)*[a-z]?"
 REFPAT = re.compile(r"\b(?P<w>[Ss]ections?|Figures?|Tables?)\s+(?P<first>%s(?:\s*[-–]\s*%s)?)(?P<rest>(?:(?:,\s*(?:and\s+)?|\s+and\s+)%s(?:\s*[-–]\s*%s)?)*)" % ((REFNUM,) * 4))
