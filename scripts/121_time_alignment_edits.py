@@ -550,6 +550,27 @@ M('Successive measurements are added to each candidate transect as long as two c
 # R/enhancements.R, scripts 03 and 71, and SI sections S2, S4 and S13. Changes to the draft: the car's plume flag also
 # requires 50 ppb; the aloft background is the median of that air and exists on eight flights; the pooled fit and the summed
 # ratio use the samples that pass the inclusion threshold; "analysis box" as elsewhere. Equations (1) and (2) are kept as they are.
+# ---- 7 Dec (later): how far the 300-sample background window reaches across urban transects (section 3.2, SI S4.2). The window is the
+# 150 samples either side of a sample in the flight's urban-transect samples joined in time order (R/enhancements.R, scripts 15 and 21).
+def _window_reach():
+    tr = [r for r in rd("transects.csv") if r["flight"] in FL and int(r["n_urban"]) > 0]
+    tot = cross = 0
+    for f_ in FL:
+        n = [int(r["n_urban"]) for r in sorted((r for r in tr if r["flight"] == f_), key=lambda r: r["t_start"])]
+        lab = [k for k, m_ in enumerate(n) for _ in range(m_)]; N = len(lab)
+        cross += sum(lab[max(0, i - 150)] != lab[i] or lab[min(N - 1, i + 150)] != lab[i] for i in range(N)); tot += N
+    return len(tr), sum(int(r["n_urban"]) < 300 for r in tr), tot, round(100 * cross / tot)
+WIN_NTR, WIN_SHORT, WIN_N, WIN_PCT = _window_reach()
+check("urban transects and in-box samples on the nine flights", [WIN_NTR, WIN_N], [58, 24158])
+check("urban transects shorter than the window; % of samples whose window reaches another transect", [WIN_SHORT, WIN_PCT], [23, 46])
+_bm = {r["flight"]: r for r in rd("background_mode_sensitivity.csv")}
+BM_DOWN = sum(int(_bm[f_]["n_gated_track"]) < int(_bm[f_]["n_gated_joined"]) for f_ in FL)
+BM_UP = sum(int(_bm[f_]["n_gated_track"]) > int(_bm[f_]["n_gated_joined"]) for f_ in FL)
+check("flights with fewer / more samples above the threshold along the continuous record", [BM_DOWN, BM_UP], [7, 2])
+check("13 July L2 samples above the threshold, joined and continuous", [int(_bm["20240713_R0_L2"]["n_gated_joined"]), int(_bm["20240713_R0_L2"]["n_gated_track"])], [505, 551])
+_gc = rd("fossil_signature_grid.csv")
+check("map cells: all, least samples in a cell, with a slope, with a 50 ppb span",
+      [len(_gc), min(int(r["n"]) for r in _gc), sum(r["slope"] not in ("", "NA") for r in _gc), sum(float(r["dch4_range_ppb"]) >= 50 for r in _gc)], [106, 12, 26, 26])
 SEC32 = [
  ("H3", "Background estimation and plume detection"),
  ("P", "We estimated a background and an enhancement for CH4, C2H6, CO, and CO2 from the aircraft, CH4 and C2H6 from the NOAA ARL mobile laboratory, "
@@ -569,12 +590,19 @@ SEC32 = [
        "2 minutes. At street level, the local baseline can vary over a few hundred meters as the vehicle turns corners, encounters diffuse emissions "
        "from nearby sources, or experiences shifts in wind direction. For the ARL mobile laboratory, whose drives consisted mainly of long transits "
        "through the basin rather than circuits of individual facilities, we used a 5-minute window (sections S2.1–S2.2)."),
+ # 7 Dec (later): this paragraph checked against scripts 15, 21, 24, 25 and 31. Three statements are corrected: the window reaches another
+ # transect for about half of the samples, not only near transect boundaries (WIN_* below, from transects.csv); the background is the
+ # lowest concentrations within the window wherever they lie, with no stated aim; and the map pools the in-box samples below 1.5 km above
+ # ground (config BL_AGL_MAX_M), which is a fixed height and not a measured boundary layer. SI numbers here are the old ones.
  ("P", "For the aircraft source-apportionment and emission-rate analyses, we applied the rolling window to the urban transects of each flight joined "
-       "end to end (or to the basin transects for the basin ratio, section S5). Near transect boundaries, the window can therefore include samples "
-       "from adjacent transects. This approach uses the relatively clean air sampled on neighboring urban transects as the reference, with the aim "
-       "of retaining urban-scale enhancements (section S4). For the grid-cell map of airborne ethane-to-methane ratios, which uses all boundary-layer "
-       "samples rather than only identified transects, we applied the same 300-sample window along the continuous flight record (section S7.1, "
-       "Figure S12). The facility-separation analysis in section S12, which locates plumes near a single complex, instead uses a flight-wide 5th percentile."),
+       "end to end in the order flown (or to the basin transects for the basin ratio, section S5). The window therefore often extends onto a neighboring "
+       f"transect, which can differ in time, position, and altitude. On the nine flights with estimable urban slopes, {WIN_SHORT} of the {WIN_NTR} urban "
+       f"transects are shorter than the window, and for {WIN_PCT}% of the urban-transect samples the window reaches another transect. The background of a "
+       "sample is thus set by the lowest concentrations within the window, whether these lie on its own transect or on a neighboring one. Section 3.3.4 "
+       "compares this choice with a window applied along the continuous flight record (section S4.2). For the grid-cell map of airborne ethane-to-methane "
+       "ratios (Figure S12), which pools all samples inside the analysis box below 1.5 km above ground rather than only those on identified transects, we "
+       "applied the same 300-sample window along the continuous flight record (section S7.1). The facility-separation analysis in section S12, which "
+       "locates plumes near a single complex, instead uses a flight-wide 5th percentile."),
  ("H3", "Sensitivity to background definition"),
  ("P", "A moving-window background can remove part of a broad, sustained methane enhancement. If the removed signal is disproportionately "
        "fossil-derived, the inferred fossil fraction could be biased downward. We therefore tested a single background per flight, the median of the "
@@ -870,7 +898,6 @@ M("The primary analysis includes transects at all altitudes, both within and abo
   "We classified samples geographically: those inside the box form the urban portion of a transect, and those north of 40.05°N form its basin portion. "
   "Samples between the two regions were excluded. A flight was eligible for the source-mix and emission analyses if it contained at least three urban transects and at least 50 urban-transect samples. "
   "The primary analyses include transects at all altitudes; section 3.3.4 evaluates the effect of restricting the source-mix analysis to the boundary layer.", "3.1 regions")
-M("with the aim of retaining urban-scale enhancements (section S4).", "with the aim of retaining urban-scale enhancements (section S4.2).", "3.2 S4.2")
 M("unlike ordinary least squares, is not biased", "unlike ordinary least squares (OLS), is not biased", "3.3.1 OLS")
 M("(section S4.1, Figure S9)", "(section S4.3, Figure S9)", "3.3.1 S4.3")
 M("Two fossil signatures were particularly relevant in the choice of the appropriate fossil endmember: 1) methane advected from the DJB and 2) leakage of processed gas delivered to the city.",
@@ -1083,6 +1110,26 @@ S("10 July L1 transect discussed in section S3 passed", "10 July L1 transect dis
 S("the 5.9 km of sections S3 and S8 differ", "the 5.9 km of sections S3.5 and S8 differ", "S11 S3.5")
 S("choice of background examined in section S4:", "choice of background examined in section S4.2:", "S13 S4.2")
 S("above the boundary layer (section S4; not available", "above the boundary layer (section S4.2; not available", "S13.1 S4.2")
+
+# ---- 7 Dec (later): SI S4.2 and (old numbering) S7.1 brought in line with the corrected background paragraph of main section 3.2
+S("Near a transect boundary, the window therefore includes samples from neighboring transects, even if those transects were separated in time or space.",
+  f"The window therefore often includes samples from neighboring transects: on the nine flights of Table 1, {WIN_SHORT} of the {WIN_NTR} urban transects are "
+  f"shorter than the window, and for {WIN_PCT}% of the urban-transect samples the window reaches another transect. The background of a sample is thus set by "
+  "the lowest concentrations within the window, whether on its own transect or on a neighboring one, even if those transects were separated in time, "
+  "position or altitude.", "S4.2 window reach")
+S("This approach removes more of the broad urban enhancement and reduces the number of samples exceeding the 20 ppb threshold on most flights "
+  "(for example, from 273 to 109 on 8 July L1 and from 564 to 423 on 10 July L1), while increasing it on a few (539 to 592 on 9 July).",
+  "This approach reduces the number of samples exceeding the 20 ppb threshold on seven of the nine flights "
+  "(for example, from 273 to 109 on 8 July L1 and from 564 to 423 on 10 July L1) and increases it on two (539 to 592 on 9 July and 505 to 551 on 13 July L2), "
+  "which suggests that on most flights it removes more of the broad urban enhancement.", "S4.2 counts")
+S("We retain the joined-transect background to preserve broader urban enhancements, while recognizing",
+  "We retain the joined-transect background, which keeps more samples above the threshold on seven of the nine flights, while recognizing", "S4.2 reason")
+S("For each of the 26 aircraft cells (0.02 degree) with a local York ethane:methane slope, the fossil fraction",
+  "The aircraft cells pool, across flights, the samples inside the analysis box below 1.5 km above ground whose methane enhancement exceeds 20 ppb. "
+  "Because these samples are not limited to transects, the 300-sample rolling background for this map is calculated along the continuous flight record "
+  "(the calculation examined as an alternative in section S4.2). Of the 106 cells that hold at least 12 such samples, 26 have methane enhancements "
+  "spanning at least 50 ppb, the minimum we required for a local slope. "
+  "For each of the 26 aircraft cells (0.02 degree) with a local York ethane:methane slope, the fossil fraction", "S7.1 aircraft cells")
 
 # ---- references to sections, Figures and Tables in bold throughout (formatting only; the colour of the text is not changed)
 REFNUM = r"S?\d+(?:\.\d+)*[a-z]?"

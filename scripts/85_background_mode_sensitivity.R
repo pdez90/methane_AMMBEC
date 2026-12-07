@@ -3,9 +3,11 @@
 # aircraft background is defined (SI section S4).
 #
 # The paper's background is the rolling 5th percentile (300 samples) run over each
-# flight's urban level legs JOINED END TO END (scripts 15 and 21): near a leg boundary
-# the window spans the neighbouring leg, so the background is the cleanest air sampled
-# on neighbouring urban legs and the broad urban enhancement is retained. The
+# flight's urban level legs JOINED END TO END (scripts 15 and 21): the window often
+# spans a neighbouring leg (on the nine Table 1 flights, 23 of the 58 urban legs are
+# shorter than the window and 46% of the samples have a window reaching another leg),
+# so the background is the lowest concentrations within the window, on the sample's
+# own leg or a neighbouring one. The
 # alternative evaluated here computes the same 300-sample background ALONG THE
 # CONTINUOUS 1 Hz FLIGHT RECORD and then takes the urban-leg samples, which places the
 # background within ~20 km of flight of every sample.
