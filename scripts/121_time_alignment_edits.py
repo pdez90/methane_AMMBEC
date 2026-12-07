@@ -1201,6 +1201,43 @@ S("so it is a property of the air mass over the whole transect and not of the pa
 S("is largely the signature of regional air arriving from the basin under northerly flow (S13.1).",
   "is largely the signature of regional air arriving from the north, across the basin (S13.1).", "S13.2 from the north")
 
+# ---- 7 Dec (later): why three flights have intervals reaching 50% (section 4.1, SI S3.5), and the median without them.
+# 5 and 8 July L1: methane enhancements barely above the threshold, so little range for a fit. 10 July L1: transects that sampled
+# different sources (already described in 4.1). Every number below is read from the pipeline outputs.
+def append_sentences(d, end_anchor, new, label):
+    """Add sentences at the end of the one body paragraph that ends with `end_anchor` (the final period is re-set with them)."""
+    ps = [p for p in d.paragraphs if tc_text(p).rstrip().endswith(end_anchor)]
+    if len(ps) != 1 or not end_anchor.endswith("."): sys.exit(f"{label}: end anchor found {len(ps)}x")
+    _replace_once(ps[0], ".", ". " + new, label, at=len(tc_text(ps[0]).rstrip()) - 1)
+WIDE = ["20240705_R0_L1", "20240708_R0_L1", "20240710_R0_L1"]
+_th = {(r["flight"], r["gate_ppb"]): int(r["n_points"]) for r in rd("enh_threshold_sensitivity.csv") if r["region"] == "urban"}
+check("5 and 8 July L1: samples above 20 and above 30 ppb", [_th[(f_, g_)] for g_ in ("20", "30") for f_ in WIDE[:2]], [102, 273, 7, 8])
+_pl = rd("perleg_fossil_fraction.csv")
+_tr = lambda f_: sorted((round(float(r["leg_slope"]), 3), int(r["n_gated"])) for r in _pl if r["flight"] == f_)
+check("5 July L1 transect slopes and samples", _tr("20240705_R0_L1"), [(0.005, 58), (0.115, 19), (1.117, 25)])
+check("8 July L1 transect slopes and samples", _tr("20240708_R0_L1"), [(-0.04, 66), (0.047, 89), (0.146, 99), (3.645, 19)])
+check("3 July L2: largest transect slope, r, interval", [max(s for s, _ in _tr("20240703_R0_L2")), round(float(T1F["20240703_R0_L2"]["ethane_r"]), 2), T1["20240703_R0_L2"]["Fossil_pct_CI"]],
+      [0.015, -0.09, "0 [0-15]"])
+_rc = {r["flight"]: r for r in rd("regression_comparison.csv")}["20240708_R0_L1"]
+_bg8 = [float(r["fossil_pct"]) for r in rd("background_grid_sensitivity.csv") if r["flight"] == "20240708_R0_L1" and r["fossil_pct"] not in ("", "NA")]
+_th8 = [float(r["fossil_pct"]) for r in rd("enh_threshold_sensitivity.csv") if r["flight"] == "20240708_R0_L1" and r["region"] == "urban" and r["fossil_pct"] not in ("", "NA")]
+check("8 July L1: pooled York, within-transect, filter, largest value over the background grid and over the thresholds",
+      [float(_rc["ff_york"]), float(_rc["ff_york_within"]), float({r["flight"]: r for r in rd("qc_robustness.csv")}["20240708_R0_L1"]["fossil_QC"]), max(_bg8), max(_th8)],
+      [80.0, 13.0, 0.0, 100.0, 100.0])
+_six = [float(T1F[f_]["ethane_slope"]) / 0.102 * 100 for f_ in FL if f_ not in WIDE]
+check("median and range of the six other flights (%)", [round(st.median(_six)), round(max(0, min(_six))), round(max(_six))], [28, 0, 36])
+append_sentences(main, "whose individual transects yield widely differing slopes (section S3.5).",
+  "On 5 and 8 July the methane enhancements barely exceeded the threshold (of the 102 and 273 samples above 20 ppb, only 7 and 8 exceeded 30 ppb), which limits how well a slope "
+  "can be determined, whereas on 10 July the transects sampled different sources, as described below. Without these three flights, the median of the remaining six is 28%.", "4.1 three flights")
+append_sentences(si, "show positive relationships (r = 0.37 and 0.80).",
+  "On 5 and 8 July the methane enhancements barely exceeded the threshold: of the 102 and 273 gated samples on these two flights, only 7 and 8 exceed 30 ppb, which leaves little range "
+  "in methane for a fit. Fitted separately, the transects of 5 July L1 give slopes of 0.005 (58 samples), 0.11 (19) and 1.1 (25), and those of 8 July L1 give -0.04 (66), 0.05 (89), "
+  "0.15 (99) and 3.6 (19); slopes of 1.1 and 3.6 exceed any fossil endmember and reflect the absence of a relationship. The transects of 8 July L1 also differ in their ethane level, so a "
+  "single line through all of them gives 80% where the within-transect fit gives 13% (section S3.6), and the estimate for this flight moves between 0 and 100% across the filter, threshold "
+  "and background tests (sections S3.1, S4.1 and S4.2). Low correlation alone does not produce a wide interval: on 3 July L2 (r = -0.09) the three transects all give slopes of 0.015 or "
+  "less, and the interval is 0 to 15%. Without 5, 8 and 10 July L1, the median of the other six flights is 28% (range 0 to 36%).", "S3.5 three flights")
+si_split_before(si, "On 5 and 8 July the methane enhancements barely exceeded the threshold: of the 102", "S3.5 three flights in their own paragraph")
+
 # ---- references to sections, Figures and Tables in bold throughout (formatting only; the colour of the text is not changed)
 REFNUM = r"S?\d+(?:\.\d+)*[a-z]?"
 REFPAT = re.compile(r"\b(?P<w>[Ss]ections?|Figures?|Tables?)\s+(?P<first>%s(?:\s*[-–]\s*%s)?)(?P<rest>(?:(?:,\s*(?:and\s+)?|\s+and\s+)%s(?:\s*[-–]\s*%s)?)*)" % ((REFNUM,) * 4))

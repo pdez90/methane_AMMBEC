@@ -603,3 +603,13 @@ the city cannot be excluded. SI S5.2 now names the one stretch with a different 
 0.032) and quotes the same flight's in-box and basin ratios with the same background (0.054 and 0.050; Table S5).
 Script 121 checks each value. No analysis script or result changed.
 
+### 7 December 2026 (later): the three flights with intervals reaching 50% (section 4.1, SI S3.5)
+
+Section 4.1 and SI S3.5 now say why the intervals of 5, 8 and 10 July L1 are wide, and give the median without them.
+On 5 and 8 July L1 the methane enhancements barely exceed the threshold (102 and 273 samples above 20 ppb, 7 and 8 above
+30 ppb; `enh_threshold_sensitivity.csv`), and the transects fitted separately give slopes from -0.04 to 3.6
+(`perleg_fossil_fraction.csv`). 8 July L1 moves between 0 and 100% across the filter, threshold and background tests and
+between 13% (within-transect) and 80% (pooled York). On 10 July L1 the transects sampled different sources (already in
+4.1). Low correlation alone does not widen an interval: 3 July L2 has r = -0.09 and an interval of 0 to 15%. The median
+of the other six flights is 28% (range 0 to 36%), from the Table 1 slopes. Script 121 checks each value.
+
