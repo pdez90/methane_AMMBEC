@@ -59,7 +59,7 @@ REFS <- data.frame(
              "0.187  Fried et al.",
              "0.019  East Coast delivered gas, low (Plant et al. 2019)",
              "0.037  East Coast delivered gas, high (Plant et al. 2019)",
-             "0.061  assumed lean basin scenario (not a literature value)"),
+             "0.061  assumed ethane-poor basin gas (not a literature value)"),
   value  = c(0.0813, 0.10, 0.102, 0.110, 0.147, 0.161, 0.170, 0.187, 0.0187, 0.0367, 0.061),
   group  = c("regional reference", "regional reference", "regional reference", "regional reference",
              "historical / published", "historical / published", "historical / published", "historical / published",

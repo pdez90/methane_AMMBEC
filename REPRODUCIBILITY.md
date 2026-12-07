@@ -547,3 +547,10 @@ filters, the background definitions, and the two estimators with a fixed backgro
 panel on each test. Two panels contain simulated drawings, labelled as illustrations. All of the paper's
 numbers on the page are computed at start-up from the files in `shiny/data/`; `scripts/86_shiny_export.R`
 now also copies `fixed_background_estimators.csv` there. `shiny/manifest.json` lists the two new files.
+
+The explorer's text was then reorganized (same day): the pages are grouped under three menus (Methods and
+robustness; Measurements; Emissions and transport), a new **Emission estimates** page holds the emission split,
+the reliability criteria and the CO-anchor sensitivities (moved from the Fossil endmember page and the Overview),
+and three pages are renamed (Mixing height to Boundary layer, Ground plumes to Ground measurements, STILT to
+Atmospheric transport). Page text uses one vocabulary (inclusion threshold for gate, primary analysis for the
+paper's setting, analysis box). No output of the pipeline changed.
