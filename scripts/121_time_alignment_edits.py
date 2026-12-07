@@ -17,6 +17,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import docx
 import docx_edit_lib as L, docx_ops as O
 from docx_tc import tc_text, _replace_once
+from docx.oxml.ns import qn
+from docx.text.paragraph import Paragraph
 
 ap = argparse.ArgumentParser()
 for k in ("main_in", "si_in", "main_out", "si_out"): ap.add_argument(k)
@@ -679,6 +681,401 @@ M("would raise the campaign median to 39 to 44%, an upper bound that includes me
   "would raise the campaign median to 39 to 44%, a value that includes methane advected from the basin: the same calculation gives 32 to 42% over the basin itself", "5 summed ratio")
 S("and report the zero-intercept ratio as an upper bound: if the whole enhancement", "and report the zero-intercept ratio as a sensitivity case, not as a formal bound: if the whole enhancement", "S13.1 summed ratio")
 
+# ---- 7 Dec: Section 3 reorganized (P. deSouza's second draft): sensitivity tests moved from 3.2 into numbered subsections of 3.3,
+# the data-selection test moved from 3.4 to 3.3.4, repeated statements removed. Changes to her draft, for accuracy: the transect
+# criteria were fixed before any fit was run on the resulting transects (not before any trace-gas fit); three contributing transects
+# per flight is a property of the Table 1 flights, not a rule of the fit; the mixing height on 12 July L1 is from a ground-based lidar.
+def _etext(e): return "".join(t.text or "" for t in e.iter(qn("w:t")))
+def _has_math(e): return e.find(".//" + qn("m:oMath")) is not None
+def rebuild_range(d, first, last, spec, drop, label):
+    """Rebuild the body paragraphs between the headings `first` and `last` from `spec`:
+    ("K", anchor) keeps an existing paragraph, ("EQ", n) keeps equation n, ("H3", text) and ("N", text[, {cite: anchor}]) are new (red).
+    Every existing paragraph must be kept or named in `drop`; a dropped paragraph may not take a citation with it unless the citation is reused."""
+    body = d.element.body; kids = list(body)
+    P = [k for k in kids if k.tag == qn("w:p")]
+    a = [k for k in P if _etext(k).strip() == first]; b = [k for k in P if _etext(k).strip() == last]
+    if len(a) != 1 or len(b) != 1: sys.exit(f"{label}: range headings not found once")
+    ia, ib = kids.index(a[0]), kids.index(b[0]); old = kids[ia + 1:ib]
+    if any(k.tag != qn("w:p") for k in old): sys.exit(f"{label}: range holds a table or other non-paragraph element")
+    if any(k.find(".//" + qn("w:drawing")) is not None for k in old): sys.exit(f"{label}: range holds a figure")
+    text = [k for k in old if _etext(k).strip() and not (_has_math(k) and re.search(r"\(\d\)\s*$", _etext(k)))]
+    eqs = {int(re.search(r"\((\d)\)\s*$", _etext(k)).group(1)): k for k in old if _has_math(k) and re.search(r"\(\d\)\s*$", _etext(k))}
+    blanks = [k for k in old if not _etext(k).strip() and not _has_math(k)]
+    def find(anchor):
+        h = [k for k in text if anchor in _etext(k)]
+        if len(h) != 1: sys.exit(f"{label}: anchor in {len(h)} paragraphs, expected 1: {anchor[:70]!r}")
+        return h[0]
+    body_tmpl = next(k for k in text if k.find(qn("w:pPr")) is not None and k.find(qn("w:pPr")).find(qn("w:pStyle")) is None and len(_etext(k)) > 200)
+    blank_tmpl = copy.deepcopy(blanks[0])
+    def shell(tmpl):
+        e = copy.deepcopy(tmpl)
+        for ch in list(e):
+            if ch.tag != qn("w:pPr"): e.remove(ch)
+        return e
+    used, cites_used, out, prev = set(), set(), [], "H"
+    for item in spec:
+        kind = item[0]
+        if kind == "K":
+            e = find(item[1]); used.add(id(e)); st_ = e.find(qn("w:pPr")).find(qn("w:pStyle")) if e.find(qn("w:pPr")) is not None else None
+            k2 = "H" if st_ is not None and st_.get(qn("w:val")).startswith("Heading") else "P"
+        elif kind == "EQ": e = eqs[item[1]]; used.add(id(e)); k2 = "P"
+        else:
+            e = shell(body_tmpl); p = Paragraph(e, d._body); k2 = "P"
+            if kind == "H3": p.style = d.styles["Heading 3"]; k2 = "H"
+            cites = item[2] if len(item) > 2 else {}
+            for tok in re.split(r"(_\{[^}]*\}|\{\{\d+\}\})", item[1]):
+                if not tok: continue
+                m_ = re.fullmatch(r"\{\{(\d+)\}\}", tok)
+                if m_:
+                    src = find(cites[m_.group(1)]); hl = [h for h in src.findall(qn("w:hyperlink")) if _etext(h) == m_.group(1)]
+                    if not hl: sys.exit(f"{label}: citation {m_.group(1)} not in its source paragraph")
+                    e.append(hl[0]); cites_used.add(id(hl[0])); continue
+                r = p.add_run(tok[2:-1] if tok.startswith("_{") else tok); r.font.color.rgb = L.RED
+                if tok.startswith("_{"): r.font.subscript = True
+        if prev == "P" and k2 == "P": out.append(copy.deepcopy(blank_tmpl))
+        out.append(e); prev = k2
+    for k in text:
+        if id(k) in used: continue
+        hit = [x for x in drop if x in _etext(k)]
+        if not hit: sys.exit(f"{label}: paragraph neither kept nor dropped: {_etext(k)[:80]!r}")
+        if k.find(".//" + qn("w:commentRangeStart")) is not None or k.find(".//" + qn("w:commentReference")) is not None:
+            sys.exit(f"{label}: dropped paragraph {_etext(k)[:50]!r} carries a comment")
+        lost = [_etext(h) for h in k.findall(qn("w:hyperlink")) if id(h) not in cites_used and _etext(h) not in DROPPED_CITES_OK]
+        if lost: sys.exit(f"{label}: dropped paragraph {_etext(k)[:50]!r} would lose citations {lost}")
+    if set(eqs) != {i[1] for i in spec if i[0] == "EQ"}: sys.exit(f"{label}: equations {sorted(eqs)} not all placed")
+    for k in old:
+        if k.getparent() is body: body.remove(k)
+    at = a[0]
+    for e in out:
+        if e.getparent() is not None: e.getparent().remove(e)
+        at.addnext(e); at = e
+
+DROPPED_CITES_OK = {"24"}      # Schafer et al. is cited again where the data-selection test now sits (3.3.4) and in 3.4
+SEC3 = [
+ ("K", "3.1. Constant-altitude flight transects"),
+ ("N", "We identified constant-altitude transects from the navigation record alone, using criteria that were fixed before any regression was run on the "
+       "resulting transects. These are continuous flight segments with approximately level altitude and a straight ground track (compass bearing). "
+       "Excluding sustained turns, climbs, and descents helps preserve a consistent sampling height and resolve plume structure. Each transect is a "
+       "sampling unit for the regression and uncertainty analyses described below. Section S1 explains why the campaign’s flight geometry does not "
+       "support a Denver-specific mass balance."),
+ ("K", "A candidate transect grows one second at a time"),
+ ("K", "We then trim measurements at either end"),
+ ("K", "identified 398 transects"),
+ ("K", "We interpret the air sampled at each transect altitude"),
+ ("K", "3.2. Background and enhancement"),
+ ("K", "We estimated a background and an enhancement for"), ("EQ", 1), ("EQ", 2),
+ ("K", "We selected w to exceed the typical plume-crossing time"),
+ ("K", "For the aircraft source-apportionment and emission-rate analyses"),
+ ("K", "For the ARL mobile laboratory, we flagged plumes"),
+ ("N", "Section 3.3.4 evaluates the sensitivity of the fossil-fraction estimates to alternative background definitions."),
+ ("K", "3.3. Source apportionment from the ethane-to-methane ratio"),
+ ("H3", "3.3.1. Flight-level regression and uncertainty"),
+ ("K", "We estimated the fossil-versus-biogenic methane split separately for each flight"),
+ ("K", "Methane and ethane are measured by separate analyzers"),
+ ("N", "We restricted the fit to observations with ΔCH4 > 20 ppb, well above both the 1 ppb instrument precision (the 1σ repeatability of a 1-s "
+       "methane reading, not a detection limit) and the typical scatter of the rolling background (median 3.0 ppb across the 19 flights with at least "
+       "50 urban-transect samples; section S4.1). This restriction emphasizes plume enhancements rather than background variability. Transects with "
+       "fewer than ten qualifying observations were excluded. Every flight in Table 1 has at least three contributing transects."),
+ ("N", "Individual urban transects can sample air masses with different baseline methane and ethane concentrations. We therefore estimated a common "
+       "ethane-to-methane slope for each flight while allowing each transect its own intercept (a fixed-effects York regression). We centered both "
+       "enhancements on their respective transect means, pooled the centered observations, and fitted one York regression. Each transect thus "
+       "influences the slope according to its sample count and the spread of its methane enhancements. A single intercept for the entire flight "
+       "would combine within-transect covariation with differences among transect means and could even reverse the slope when transects sample "
+       "different source mixtures (section S3.6). The primary estimator instead reflects spatial variation within each urban pass. It does not "
+       "capture enhancements that are uniform across a transect, whether they arise from local emissions or regional transport; section 3.3.5 "
+       "evaluates the implications."),
+ ("K", "The slope, β, is the dimensionless molar ratio"), ("EQ", 3),
+ ("H3", "3.3.2. Choice of fossil endmember"),
+ ("K", "The endmember βsource represents the effective"),
+ ("K", "Two fossil signatures were particularly relevant"),
+ ("K", "Gas delivered to Denver is also well constrained"),
+ ("K", "We thus adopted 0.102"),
+ ("H3", "3.3.3. Sensitivity to fossil endmember"),
+ ("K", "Our central result is that across the sensitivity range"),
+ ("K", "Urban fossil methane may, however, combine advected DJB emissions"),
+ ("K", "The campaign observations provided two further checks"),
+ ("K", "consistent with the decrease reported since 2015"),
+ ("H3", "3.3.4. Sensitivity to sample selection and background definition"),
+ ("N", "Although the enhancement-ratio method does not require a boundary-layer-height term, sampling altitude can affect whether the sampled air "
+       "represents the broader urban source mixture. The primary analysis retains urban transects at all altitudes. We therefore repeated the "
+       "fossil-fraction analysis with the stricter data-selection filters of Schafer et al. (2025),{{24}} using the boundary-layer height measured "
+       "along the aircraft track by the airborne lidar (by a ground-based lidar on 12 July L1; section S3.1). The campaign median is unchanged "
+       "(22%), and only 3 July L2 (0 to 11%) and 8 July L1 (13 to 0%) change by more than 1 percentage point (Table S3). This test concerns the "
+       "fossil fraction only and does not validate the emission estimates.", {"24": "We adopt the enhancement ratio method but not the data-selection filters"}),
+ ("N", "We also varied the methane inclusion threshold from 5 to 50 ppb. The inferred fossil fractions changed, but the campaign-median estimate "
+       "remained biogenic-dominated among the flights evaluable at each threshold (section S4.1, Figure S7)."),
+ ("N", "For a fixed set of observations, subtracting a constant background does not change the within-transect slope because the regression includes "
+       "a separate intercept for each transect. Background choice can nevertheless change which observations meet the ΔCH4 > 20 ppb threshold, and "
+       "a moving background can also alter the longer-scale concentration variation within a transect."),
+ ("K", "A moving-window background can remove part of a broad"),
+ ("K", "Applying the moving window along the continuous flight record rather than"),
+ ("H3", "3.3.5. Sensitivity to regression estimator and regional transport"),
+ ("N", "The within-transect York fit is the primary estimator. To assess sensitivity to estimator choice, we also fitted the pooled transect data, "
+       "with a single intercept per flight, using York regression, OLS, and reduced major axis (RMA) regression, and compared the estimators for "
+       "each flight (section S3.6, Figure S6). RMA is shown for comparison only, because it produces increasingly steep slopes as correlation weakens."),
+ ("N", "To assess the effect of retaining enhancements that are uniform across transects, we applied two alternative estimators with three fixed "
+       "backgrounds per flight: the 1st percentile of the full flight record, the 5th percentile of the urban-transect samples, and the median of "
+       "the air sampled above the boundary layer (available for eight flights). A single York regression through all qualifying urban-transect "
+       "samples, with one intercept per flight rather than one per transect, yielded campaign-median fossil fractions of 22–27%."),
+ ("K", "We also calculated the ratio of summed ethane to summed methane enhancements"),
+ ("K", "Two observations suggest that regional transport contributes"),
+ ("N", "At the adopted fossil endmember, non-fossil methane remained predominant in the campaign-median estimate across the background definitions "
+       "and the alternative estimators considered here. The magnitude of the inferred fossil fraction depends on whether the estimator captures "
+       "within-transect variability or the total enhancement above a fixed background, which includes regional contributions. Neither quantity "
+       "directly isolates methane emitted within the analysis box."),
+ ("K", "3.4. Emission estimate from the CH4:CO and CH4:CO2 ratios"),
+ ("K", "The absolute emission rate is a secondary and more assumption-dependent result"), ("EQ", 4),
+ ("K", "is the enhancement-ratio slope, M are the molar masses"),
+ ("N", "We estimated the CH4:CO and CH4:CO2 slopes using OLS rather than the instrument-weighted York estimator used for ethane (section 3.3.1). "
+       "For these tracer pairs, plume-to-plume variability greatly exceeds the 1σ instrument precisions used in the York fit (CO ±5 ppb, "
+       "CO2 ±0.1 ppm, CH4 ±1 ppb). York slopes become unstable and overly steep on low-correlation flights, whereas OLS provides more stable "
+       "estimates. We report the corresponding York slopes for comparison (section S3.6, Figure S6)."),
+ ("K", "Each fit uses the urban-transect samples in which the anchor is clearly enhanced"),
+ ("N", "We estimated emissions separately for each usable flight and report the range of flight-level rates rather than a campaign-mean flux. Unlike "
+       "the fossil-fraction analysis, which retains weak ethane-methane correlations because they can indicate biogenic-dominated methane, the "
+       "emission analysis requires reliable covariation between methane and the combustion tracer. We therefore applied a reliability screen to "
+       "each slope."),
+ ("K", "The screen combines criteria drawn from standard enhancement-ratio"),
+ ("K", "anchor has an additional limitation: Vulcan represents fossil-fuel"),
+ ("K", "We anchored the enhancement ratio to two gridded inventories"),
+ ("K", "Three of the four flights passing the reliability screen were on weekdays"),
+ ("K", "The resulting CO-anchored methane estimates are therefore insensitive"),
+ ("K", "3.5. Inventory-proportional source allocation"),
+ ("N", "As a qualitative check on the methane source allocation, we combined the primary, box-consistent emission estimate (the CH4:CO enhancement "
+       "ratio scaled by GRA2PES) with the ethane-derived fossil fraction. For each usable flight, we multiplied the total methane emission rate by "
+       "its fossil fraction and by one minus that fraction to obtain fossil and biogenic rates, respectively. We then calculated the medians of "
+       "these flight-level rates separately, rather than multiplying the median total rate by the median source fraction, because the median of a "
+       "product is not generally the product of the medians."),
+ ("K", "We then allocate each median to sub-sectors"),
+]
+DROP3 = ["The sampling units are constant-altitude transects", "Background estimation and plume detection", "Implementation across measurement platforms",
+         "Sensitivity to background definition", "Sensitivity to transect-specific intercepts and regional transport",
+         "Because the primary regression includes a separate intercept for each transect (section 3.3), subtracting",
+         "Because the aircraft sampled within the urban area rather than downwind of it, methane and ethane enhancements",
+         "Across the background definitions and alternative estimators tested here",
+         "Individual urban transects sample distinct air masses", "We used the within-transect York fit as the primary estimator",
+         "The fit only included points with", "The ratio method does not require a boundary-layer-height term",
+         "We adopt the enhancement ratio method but not the data-selection filters", "slope using OLS, instead of the instrument-weighted York estimator",
+         "As with the fossil fraction (section 3.3), we estimate emissions separately", "This allocation is intended only as a qualitative check"]
+ET = rd("enh_threshold_summary.csv")
+check("3.3.4 threshold medians below 50% from 5 to 50 ppb", max(float(r["median_fossil_pct"]) for r in ET if 5 <= float(r["gate_ppb"]) <= 50) < 50, True)
+check("3.3.4 QC column changes over 1 point", [f for f in FL if abs(int(QC[f]["fossil_QC"]) - int(T1F[f]["fossil_pct"])) > 1], ["20240703_R0_L2", "20240708_R0_L1"])
+rebuild_range(main, "3. Statistical Analysis", "4. Results", SEC3, DROP3, "Section 3")
+
+# small edits inside the kept paragraphs of Section 3
+M("These criteria, applied to the 22 flights, identified 398 transects", "Applying these criteria to the 22 flights identified 398 transects", "3.1 count")
+M("The primary analysis includes transects at all altitudes, both within and above the mixed layer. In sensitivity analyses, we only retained transects within the boundary layer (section S3). "
+  "Regional classification is assigned sample by sample. Samples within the box form the urban portion of a transect, whereas samples north of 40.05°N, over the adjacent gas field, form its basin portion. "
+  "Samples in the gap between these regions are excluded. A flight is eligible for the per-flight source-mix and emission analyses if it contains at least three urban transects and at least 50 urban-transect samples.",
+  "We classified samples geographically: those inside the box form the urban portion of a transect, and those north of 40.05°N form its basin portion. "
+  "Samples between the two regions were excluded. A flight was eligible for the source-mix and emission analyses if it contained at least three urban transects and at least 50 urban-transect samples. "
+  "The primary analyses include transects at all altitudes; section 3.3.4 evaluates the effect of restricting the source-mix analysis to the boundary layer.", "3.1 regions")
+M("with the aim of retaining urban-scale enhancements (section S4).", "with the aim of retaining urban-scale enhancements (section S4.2).", "3.2 S4.2")
+M("unlike ordinary least squares, is not biased", "unlike ordinary least squares (OLS), is not biased", "3.3.1 OLS")
+M("(section S4.1, Figure S9)", "(section S4.3, Figure S9)", "3.3.1 S4.3")
+M("Two fossil signatures were particularly relevant in the choice of the appropriate fossil endmember: 1) methane advected from the DJB and 2) leakage of processed gas delivered to the city.",
+  "The choice of endmember was informed by the two fossil signatures most relevant to Denver: methane advected from the DJB and leakage of the processed gas delivered to the city.", "3.3.2 signatures")
+M("We thus adopted 0.102", "The adopted value of 0.102", "3.3.2 adopted 1")
+M(" because it lies within the range of these regional reference values", " lies within the range of these regional reference values", "3.3.2 adopted 2")
+M("Our central result is that across the sensitivity range, the campaign median exceeds", "Across the sensitivity range, the campaign median exceeds", "3.3.3 opening")
+M("so leaner values are evaluated as assumed scenarios (section S3).", "so leaner values are evaluated as assumed scenarios (section S3.3).", "3.3.3 S3.3")
+M("across the full range of mixture proportions (section S3, Figure S5)", "across the full range of mixture proportions (section S3.3, Figure S5)", "3.3.3 S3.3 b")
+def MRE(pattern, new, label, d=None):
+    d = d or main; hits = [(p, m_) for p in L.all_paragraphs(d) for m_ in re.finditer(pattern, tc_text(p))]
+    if len(hits) != 1: sys.exit(f"{label}: pattern found {len(hits)}x, expected 1")
+    ED(d, hits[0][1].group(0), new, label)
+MRE(r"only the much more ethane-poor gas measured in East Coast cities \(0\.019.0\.037 mol mol.1\) could have raised",
+    "only the much more ethane-poor gas measured in East Coast cities could have raised", "main 3.3.3 East Coast values once")
+M("The campaign observations provided two further checks on the effective endmember. First, under the two-component",
+  "The campaign observations also constrain the effective endmember. Under the two-component", "3.3.3 checks 1")
+M("in the fossil mixture (section S3). Second, the DJB basin transects yielded", "in the fossil mixture (section S3.4). In addition, the DJB basin transects yielded", "3.3.3 checks 2")
+M("instead of per-flight majority classifications as key results.",
+  "instead of per-flight majority classifications as key results. Table 1 and Figure 2 report estimates at the adopted endmember of 0.102 mol mol−1; the abstract, section 4.1, and the Discussion "
+  "also report the campaign median across the regional reference endmembers (0.081–0.110 mol mol−1).", "3.3.3 where reported")
+M("No flight reached 50% under either alternative (section S4).", "No flight reached 50% under either alternative (section S4.2).", "3.3.4 S4.2")
+M("yielded campaign medians of 19–36% (section S4, Figure S8)", "yielded campaign medians of 19–36% (section S4.2, Figure S8)", "3.3.4 S4.2 b")
+M("Two observations suggest that regional transport contributes to the enhancements above the fixed backgrounds. First, applying the",
+  "Regional transport probably contributes to the enhancements above the fixed backgrounds. Applying the", "3.3.5 transport 1")
+M("similar to those over Denver. Second, on seven", "similar to those over Denver. In addition, on seven", "3.3.5 transport 2")
+M("Together, these observations are consistent with a substantial regional contribution, including methane advected from the Denver-Julesburg basin,",
+  "Together, these results are consistent with a substantial regional contribution, including methane advected from the DJB,", "3.3.5 transport 3")
+M("This approach retains enhancements that are uniform across transects and yielded campaign medians of 39–44%",
+  "This ratio attributes the entire enhancement above the background to the sampled sources and yielded campaign medians of 39–44%", "3.3.5 summed ratio")
+M("Specifically, a slope is considered usable: 1) A Pearson correlation", "A slope is considered usable when it has 1) a Pearson correlation", "3.4 screen list")
+MRE(r"summertime biospheric exchange, daytime uptake by vegetation as well as respiration\. We therefore require a CH4-to-anchor correlation of at least 0\.7 for both tracers\. For CO2, this criterion also reduces",
+    "summertime biospheric exchange (daytime uptake by vegetation as well as respiration). For CO2, the correlation criterion therefore also reduces", "main 3.4 CO2 criterion once")
+M("The resulting CO-anchored methane estimates are therefore insensitive to the inventory version. The EPA 2020 NEI gives", "The EPA 2020 NEI gives", "3.4 sentence moved 1")
+M("leaving the methods for combustion CO largely unchanged.",
+  "leaving the methods for combustion CO largely unchanged, so the CO-anchored methane estimates are insensitive to the inventory version.", "3.4 sentence moved 2")
+M("We then allocate each median to sub-sectors", "Each median is then allocated to sub-sectors", "3.5 allocate")
+M("Thus, for example, the biogenic median", "For example, the biogenic median", "3.5 example")
+
+# the rest of the main text: references to the moved material, plain punctuation in place of dashes, sentences that only announce a list
+M("to align it with methane (section 3.3)", "to align it with methane (section 3.3.1)", "2.1 ref")
+M("comprised 22 flights- morning and afternoon flights", "comprised 22 flights: morning and afternoon flights", "2.1 dash")
+M("would give 37% (sections 3.3, S3). Attributing the whole enhancement above a fixed clean-air background to the city, an upper bound that includes regional air advected into it, gives 39 to 44% (section 3.2).",
+  "would give 37% (sections 3.3.3, S3.3). Attributing the whole enhancement above a fixed clean-air background to the city, including regional air advected into it, gives 39 to 44% (section 3.3.5).", "4.1 summed ratio")
+M("not to the city, for the following reasons: The same ratio appears farther north on the transect, over the basin. It appears again near the top of the boundary layer. And HRRR-STILT indicates",
+  "not to the city. The same ratio appears farther north on the transect, over the basin, and again near the top of the boundary layer. In addition, HRRR-STILT indicates", "4.1 9 July transect")
+M("whose individual slopes are examined in section S3. We note that both slopes are", "whose individual slopes are examined in section S3.5. Both slopes are", "Figure 3 caption")
+M("median biogenic methane rate of 0.06 t CH4/h- about 1%", "median biogenic methane rate of 0.06 t CH4/h, about 1%", "4.3 dash")
+M("Note that given the current parameterization of landfill gas emissions calculations (section 2.6),", "Given the current parameterization of the landfill gas emission calculations (section 2.6),", "4.3 note")
+M("; importantly, the map depicts measured", "; the map depicts measured", "5 importantly")
+M("This study is subject to several limitations:", "The main limitations of this study are:", "5 limitations lead-in")
+M("(sections 3.2, S13)", "(sections 3.3.5, S13)", "5 limitations ref")
+
+# ---- SI: subsections in S3 and S4 that follow the order of main-text section 3.3, Table S4 and Figure S7 moved next to the text
+# that cites them, the paragraph on the largest observed slope moved to the endmember limits; then the same wording clean-up as the main text
+def si_structure(d):
+    body = d.element.body
+    def para(anchor, exact=False):
+        h = [k for k in body if k.tag == qn("w:p") and (_etext(k).strip() == anchor if exact else _etext(k).strip().startswith(anchor))]
+        if len(h) != 1: sys.exit(f"SI structure: anchor found {len(h)}x: {anchor[:70]!r}")
+        return h[0]
+    is_blank = lambda e: e is not None and e.tag == qn("w:p") and not _etext(e).strip() and e.find(".//" + qn("w:drawing")) is None and not _has_math(e)
+    is_text = lambda e: e is not None and e.tag == qn("w:p") and bool(_etext(e).strip())
+    h2 = para("S1.1 Closed-loop geometry", exact=True)
+    def heading(text):
+        e = copy.deepcopy(h2)
+        for ch in list(e):
+            if ch.tag != qn("w:pPr"): e.remove(ch)
+        r = Paragraph(e, d._body).add_run(text); r.font.color.rgb = L.RED; return e
+    def heading_before(anchor, text):
+        e = para(anchor); b = e.getprevious()
+        if is_blank(b) and is_text(b.getprevious()): body.remove(b)      # text runs straight into a heading elsewhere in the SI
+        e.addprevious(heading(text))
+    para("S3. Robustness of the fossil fraction", exact=True).addnext(heading("S3.1 Data-selection filters"))
+    heading_before("The absolute fossil fractions also depend on the assumed ethane endmember", "S3.2 Fossil endmember")
+    heading_before("A single endmember is, however, a simplification", "S3.3 Mixtures of basin and distribution gas")
+    cap = para("Table S4: Composition of the gas delivered"); tbl = cap.getnext(); after = tbl.getnext()
+    if tbl.tag != qn("w:tbl") or not is_blank(after): sys.exit("SI structure: Table S4 block not as expected")
+    f5 = para("Figure S5: Two-endmember sensitivity"); gap = f5.getnext()
+    if not is_blank(gap): sys.exit("SI structure: no blank after Figure S5")
+    for e in (cap, tbl, after): body.remove(e)
+    gap.addnext(cap); cap.addnext(tbl); tbl.addnext(after)
+    heading_before("Under the two-component, fixed-composition mixing model used in", "S3.4 Limits on the endmember from individual transects")
+    big = para("Finally, we do not use the largest observed"); bb = big.getprevious(); floors = para("Even the strongest of these floors")
+    if not is_blank(bb): sys.exit("SI structure: no blank before the largest-slope paragraph")
+    body.remove(bb); body.remove(big); floors.addnext(bb); bb.addnext(big)
+    heading_before("As a separate check, we examined the individual transects", "S3.5 Transect-level slopes on 10 July L1")
+    heading_before("Finally, regression choice affects", "S3.6 Regression estimator")
+    para("S4. Robustness of the fossil fraction to the plume threshold/gate", exact=True).addnext(heading("S4.1 Methane threshold"))
+    cap = para("Figure S7: Sensitivity of the urban fossil fraction to the methane plume"); img = cap.getprevious(); after = cap.getnext()
+    if img.find(".//" + qn("w:drawing")) is None or not is_blank(after): sys.exit("SI structure: Figure S7 block not as expected")
+    lim = para("The threshold sensitivity analysis has several limitations"); gap = lim.getnext()
+    if not is_blank(gap): sys.exit("SI structure: no blank after the threshold limitations")
+    for e in (img, cap, after, gap): body.remove(e)
+    lim.addnext(img); img.addnext(cap)
+    cap.addnext(heading("S4.2 Background definition"))
+    if not _etext(cap.getnext().getnext()).startswith("The background calculation introduces"): sys.exit("SI structure: S4.2 heading misplaced")
+    f14 = para("Figure S14: (a) Fossil fraction versus the fraction of in-box"); img = f14.getprevious(); gap = f14.getnext(); txt = para("Across flights the association is weak")
+    if img.find(".//" + qn("w:drawing")) is None or not is_blank(gap) or gap.getnext() is not txt: sys.exit("SI structure: Figure S14 block not as expected")
+    for e in (img, f14, gap): body.remove(e)
+    txt.addnext(img); img.addnext(f14)                        # section S9 opened with a figure; it now opens with the text that cites it
+si_structure(si)
+S("S4. Robustness of the fossil fraction to the plume threshold/gate", "S4. Robustness of the fossil fraction to the threshold, the background and instrument timing", "S4 title")
+S("S4.1 Instrument timing and ethane precision", "S4.3 Instrument timing and ethane precision", "S4.3 number")
+SRE = lambda pattern, new, label: MRE(pattern, new, "SI " + label, si)
+S("both 13 July flights- for example, 0.35 km compared with 0.63 km on 13 July L1.", "both 13 July flights (for example, 0.35 km compared with 0.63 km on 13 July L1).", "S1 dash")
+S("We note that this is time-trend in a route-specific enhancement percentile, and does not represent", "This is a time trend in a route-specific enhancement percentile and does not represent", "S2.1 note")
+S("As a separate check, we examined the individual transects of the 10 July L1 flight.", "We examined the individual transects of the 10 July L1 flight.", "S3.5 opening")
+S("Finally, regression choice affects", "Regression choice affects", "S3.6 opening")
+S("instrument-weighted York fits- both pooled across transects and with the per-transect intercepts used in the main analysis- are compared",
+  "instrument-weighted York fits (the last both pooled across transects and with the per-transect intercepts used in the main analysis) are compared", "S3.6 dashes")
+S("Two points from this comparison warrant emphasis. First, the per-transect-intercept", "The per-transect-intercept", "S3.6 signpost")
+SRE(r"reverse the sign of the pooled slope- a form of Simpson.s paradox", "reverse the sign of the pooled slope, a form of Simpson’s paradox", "S3.6 dash 2")
+S("Second, we do not adopt reduced major axis (RMA) regression because", "We do not adopt reduced major axis (RMA) regression because", "S3.6 RMA")
+S("Finally, we do not use the largest observed atmospheric ethane-to-methane slope as an estimate of the endmember, because",
+  "We also do not use the largest observed atmospheric ethane-to-methane slope as an estimate of the endmember itself, because", "S3.4 largest slope")
+S("We compare the threshold with two measures of variability. First, the methane instrument precision is 1 ppb- the value used in the York regression- so the threshold is twenty times larger. Second, we estimate background variability using",
+  "The methane instrument precision, the value used in the York regression, is 1 ppb, so the threshold is twenty times larger. We estimate background variability using", "S4.1 variability")
+S("The threshold sensitivity analysis has several limitations. Only six flights", "Only six flights", "S4.1 limitations")
+S("The background calculation introduces another source of sensitivity. In the primary analysis", "In the primary analysis", "S4.2 opening")
+S("on most flights- for example, from 273 to 109 on 8 July L1 and from 564 to 423 on 10 July L1- while increasing",
+  "on most flights (for example, from 273 to 109 on 8 July L1 and from 564 to 423 on 10 July L1), while increasing", "S4.2 dashes")
+S("between the aircraft analyses- our screened basin ratio", "between the aircraft analyses: our screened basin ratio", "S5 dash")
+S("The four criteria, with their rationale, are as follows:", "The screen has four criteria, each given here with its rationale:", "S6 list")
+S("passes the screen- the highest", "passes the screen: the highest", "S6 dash")
+S("relies on source geography- specifically, where major", "relies on source geography, specifically where major", "S7 dash")
+S("We note two limitations with this approach. The gridded inventory", "The gridded inventory", "S7 signpost")
+SRE(r"contributes 2\.08 t CH4/h- more than twice", "contributes 2.08 t CH4/h, more than twice", "S7 dash 2")
+S("Our primary fossil-fraction and CH4:CO and CH4:CO2 emission estimates use the urban-transect measurements without these additional filters. Although the enhancement-ratio calculation does not explicitly require boundary-layer height, "
+  "sampling altitude still matters: individual source plumes or air above the mixed layer may not represent the broader urban source mixture. We therefore repeated the fossil-fraction analysis with the filters applied; "
+  "the campaign median did not change, and only two flights changed by more than 1 percentage point (Table S3). We did not impose the filters in the primary analysis, so that the fits keep every urban transect, including those flown above the mixed layer.",
+  "Our primary fossil-fraction and CH4:CO and CH4:CO2 emission estimates use the urban-transect measurements without these additional filters, so that the fits keep every urban transect, including those flown above the mixed layer. "
+  "Although the enhancement-ratio calculation does not explicitly require a boundary-layer height, sampling altitude still matters, because individual source plumes or air above the mixed layer may not represent the broader urban source mixture.", "S3.1 repeat removed")
+S("We report the following statistics for each inventory: the Spearman rank correlation", "For each inventory we report the Spearman rank correlation", "S7.1 list")
+S("Across flights the association is weak and not significant (Figure S14). At transect level it is absent (Figure S15).",
+  "We tested whether the fossil fraction increases with flow from the direction of the DJB gas field. Across flights the association is weak and not significant (Figure S14), and at transect level it is absent (Figure S15).", "S9 opening")
+S("emissions, for two reasons. One, the same ratio computed", "emissions. The same ratio computed", "S13.1 signpost")
+S("And two, on most flights the city", "Moreover, on most flights the city", "S13.1 signpost 2")
+
+# references to SI sections S3 and S4 now name the subsection
+M("applies an in-boundary-layer filter (section S3)", "applies an in-boundary-layer filter (section S3.1)", "2.4 S3.1")
+M("yield widely differing slopes (section S3).", "yield widely differing slopes (section S3.5).", "4.1 S3.5 a")
+M("about 61% fossil (section S3).", "about 61% fossil (section S3.5).", "4.1 S3.5 b")
+M("because their transects disagree (section S3);", "because their transects disagree (section S3.5);", "Figure 2 caption S3.5")
+S("The in-boundary-layer filter in section S3 instead uses", "The in-boundary-layer filter in section S3.1 instead uses", "S1 S3.1")
+S("raises three flights above 50% fossil (section S3).", "raises three flights above 50% fossil (section S3.3).", "S4.1 S3.3")
+S("rather than a measured regional value (section S3).", "rather than a measured regional value (section S3.3).", "S5 S3.3")
+S("10 July L1 transect discussed in section S3 passed", "10 July L1 transect discussed in section S3.5 passed", "S8 S3.5")
+S("the 5.9 km of sections S3 and S8 differ", "the 5.9 km of sections S3.5 and S8 differ", "S11 S3.5")
+S("choice of background examined in section S4:", "choice of background examined in section S4.2:", "S13 S4.2")
+S("above the boundary layer (section S4; not available", "above the boundary layer (section S4.2; not available", "S13.1 S4.2")
+
+# ---- references to sections, Figures and Tables in bold throughout (formatting only; the colour of the text is not changed)
+REFNUM = r"S?\d+(?:\.\d+)*[a-z]?"
+REFPAT = re.compile(r"\b(?P<w>[Ss]ections?|Figures?|Tables?)\s+(?P<first>%s(?:\s*[-–]\s*%s)?)(?P<rest>(?:(?:,\s*(?:and\s+)?|\s+and\s+)%s(?:\s*[-–]\s*%s)?)*)" % ((REFNUM,) * 4))
+def _runs(p):
+    out = []
+    for r in p._p.iter(qn("w:r")):
+        if any(a.tag in (qn("w:hyperlink"), qn("w:del"), qn("w:moveFrom")) for a in r.iterancestors()): out.append((r, None)); continue
+        kids = [c for c in r if c.tag != qn("w:rPr")]
+        out.append((r, kids[0].text or "") if len(kids) == 1 and kids[0].tag == qn("w:t") else (r, None))
+    return out
+def _is_bold(r):
+    rp = r.find(qn("w:rPr")); b = rp.find(qn("w:b")) if rp is not None else None
+    return b is not None and b.get(qn("w:val")) not in ("0", "false")
+def _split(r, k):
+    t = r.find(qn("w:t")); s = t.text; r2 = copy.deepcopy(r); r.addnext(r2)
+    for el, txt in ((t, s[:k]), (r2.find(qn("w:t")), s[k:])):
+        el.text = txt; el.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+    return r2
+def bold_refs(d, label):
+    n = 0; in_refs = False
+    for p in L.all_paragraphs(d):
+        sn = str(p.style.name) if p.style is not None else ""
+        if sn.startswith("Heading") or sn == "Title":
+            in_refs = p.text.strip() == "References"; continue
+        if in_refs: continue
+        while True:
+            rs = _runs(p); text = "".join(s if s is not None else "\x00" * max(1, len(_etext(r))) for r, s in rs)
+            spans = []
+            for m_ in REFPAT.finditer(text):
+                if re.match(r"\s+of\s+[A-Z]", text[m_.end():]): continue          # a table or section of another paper
+                spans.append((m_.start("w"), m_.end("first")))
+                if m_.group("w").endswith("s"):
+                    for x in re.finditer(r"%s(?:\s*[-–]\s*%s)?" % (REFNUM, REFNUM), m_.group("rest")): spans.append((m_.start("rest") + x.start(), m_.start("rest") + x.end()))
+            todo = None; pos = 0
+            for r, s in rs:
+                ln = len(s) if s is not None else max(1, len(_etext(r)))
+                for a_, b_ in spans:
+                    lo, hi = max(a_, pos), min(b_, pos + ln)
+                    if lo < hi and s is not None and not _is_bold(r): todo = (r, lo - pos, hi - pos, ln); break
+                if todo: break
+                pos += ln
+            if not todo: break
+            r, lo, hi, ln = todo
+            if hi < ln: _split(r, hi)
+            if lo > 0: r = _split(r, lo)
+            rp = r.find(qn("w:rPr"))
+            if rp is None: rp = r.makeelement(qn("w:rPr"), {}); r.insert(0, rp)
+            for tag in ("w:b", "w:bCs"):
+                old = rp.find(qn(tag))
+                if old is not None: rp.remove(old)
+            rp.insert(0, rp.makeelement(qn("w:bCs"), {})); rp.insert(0, rp.makeelement(qn("w:b"), {})); n += 1
+    print(f"  {label}: {n} reference spans set in bold")
+
 # ---- SI tables ----------------------------------------------------------------------------------------------
 t3 = si.tables[2]
 for i, f in enumerate(FL, start=1):
@@ -725,6 +1122,11 @@ for i, r in enumerate(FBT, start=1):
 # ---- finish: chemistry subscripts, figures ----------------------------------------------------------------
 for d in (main, si):
     ps = L.all_paragraphs(d); L.subscript_chem(ps); L.exponent_fix(ps)
+bold_refs(main, "main"); bold_refs(si, "SI")
+for p in main.paragraphs:                                 # Table 2 of Kille et al. is another paper's table
+    if "Table 2 of Kille" in p.text:
+        for r in p.runs:
+            if r.text.strip() == "Table 2": r.bold = None
 main.save(a.main_out); si.save(a.si_out)
 
 def media_in_order(path):

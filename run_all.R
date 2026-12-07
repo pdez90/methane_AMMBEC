@@ -129,7 +129,7 @@ run_step("112 fixed-background estimators: what the per-transect intercepts leav
 Sys.setenv(METHANE_DOWNWIND_NO_STILT = "1")   # the STILT part of script 113 is run by hand, like script 64; its stored results are reused here
 run_step("113 the 9 July transect east of the city (SI S13.2, Figure S19; fits only)", "scripts/113_downwind_leg_0709.R", required = FALSE)
 run_step("119 boundary-layer transects upwind and downwind of the box (main limitations, SI S1.2)", "scripts/119_upwind_downwind_transects.R", required = FALSE)
-run_step("69 ethane time alignment: lag estimate, sweep and precision (SI S4.1, Figure S9)", "scripts/69_ethane_lag_sensitivity.R", required = FALSE)
+run_step("69 ethane time alignment: lag estimate, sweep and precision (SI S4.3, Figure S9)", "scripts/69_ethane_lag_sensitivity.R", required = FALSE)
 Sys.unsetenv("METHANE_DOWNWIND_NO_STILT")
 if (file.exists(file.path("shiny", "data", "basemap_metro.png")) || (requireNamespace("terra", quietly = TRUE) && file.exists(VULCAN_FILE))) run_step("114 Figure 1 panel (b): main sources in the analysis box", "scripts/114_fig1_sources_panel.R", required = FALSE)
 
