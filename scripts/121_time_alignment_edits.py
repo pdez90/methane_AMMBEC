@@ -1244,6 +1244,62 @@ for p in main.paragraphs:                                 # Table 2 of Kille et 
     if "Table 2 of Kille" in p.text:
         for r in p.runs:
             if r.text.strip() == "Table 2": r.bold = None
+# ---- reference numbers follow the order of first citation. Section 3.4 now gives the reliability screen before the inventory
+# anchors, so McDonald et al. (cited with the NEI anchor) is first cited after the five references of the screen; the citations
+# and the reference list are renumbered here to match. A document whose citations are already in order is left as it is.
+def renumber_citations(d, label):
+    body = d.element.body; kids = list(body)
+    is_cite = lambda h: re.fullmatch(r"[\d,–\-\s]+", _etext(h).strip() or "x") is not None
+    def expand(t):
+        out = []
+        for part in t.replace(" ", "").split(","):
+            m_ = re.fullmatch(r"(\d+)[–-](\d+)", part)
+            out.extend(range(int(m_.group(1)), int(m_.group(2)) + 1) if m_ else [int(part)])
+        return out
+    refhead = [k for k in kids if k.tag == qn("w:p") and _etext(k).strip() == "References"]
+    if len(refhead) != 1: sys.exit(f"{label}: References heading not found once")
+    cut = kids.index(refhead[0])
+    links = [h for k in kids[:cut] for h in k.iter(qn("w:hyperlink")) if is_cite(h)]
+    seq = []
+    for h in links:
+        for n_ in expand(_etext(h).strip()):
+            if n_ not in seq: seq.append(n_)
+    refs = [k for k in kids[cut + 1:] if k.tag == qn("w:p") and re.match(r"\s*\(\d+\)", _etext(k))]
+    if sorted(seq) != list(range(1, len(refs) + 1)): sys.exit(f"{label}: cited numbers {sorted(seq)[:3]}..{sorted(seq)[-1]} do not match the {len(refs)} references")
+    if seq == sorted(seq): print(f"  {label}: citations already in order of first appearance"); return
+    new = {old: i + 1 for i, old in enumerate(seq)}
+    def collapse(nums):
+        parts, i = [], 0
+        while i < len(nums):
+            j = i
+            while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1: j += 1
+            parts.append(str(nums[i]) if j == i else (f"{nums[i]},{nums[j]}" if j == i + 1 else f"{nums[i]}–{nums[j]}")); i = j + 1
+        return ",".join(parts)
+    def set_text(el, text):
+        ts = list(el.iter(qn("w:t"))); ts[0].text = text
+        for t in ts[1:]: t.text = ""
+        for r in el.iter(qn("w:r")): Run(r, None).font.color.rgb = L.RED
+    n = 0
+    for h in links:
+        old = _etext(h).strip(); nums = [new[x] for x in expand(old)]
+        txt = collapse(nums)
+        if txt != old.replace(" ", ""): set_text(h, txt); n += 1
+    if refs != kids[kids.index(refs[0]):kids.index(refs[0]) + len(refs)]: sys.exit(f"{label}: reference list is not one block")
+    before = refs[0].getprevious(); moved = 0
+    for r in refs:
+        t = next(x for x in r.iter(qn("w:t")) if re.search(r"\(\d+\)", x.text or ""))
+        old = int(re.search(r"\((\d+)\)", t.text).group(1))
+        if new[old] != old:
+            t.text = re.sub(r"\(\d+\)", f"({new[old]})", t.text, count=1); moved += 1
+            Run(t.getparent(), None).font.color.rgb = L.RED
+        r.set("sortkey", str(new[old]))
+    for r in refs: body.remove(r)
+    at = before
+    for r in sorted(refs, key=lambda e: int(e.get("sortkey"))):
+        del r.attrib["sortkey"]; at.addnext(r); at = r
+    print(f"  {label}: {n} citations and {moved} reference entries renumbered to the order of first citation")
+from docx.text.run import Run
+renumber_citations(main, "main"); renumber_citations(si, "SI")
 main.save(a.main_out); si.save(a.si_out)
 
 def media_in_order(path):
