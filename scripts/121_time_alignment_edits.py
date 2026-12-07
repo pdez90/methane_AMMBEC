@@ -1007,6 +1007,8 @@ S("Our primary fossil-fraction and CH4:CO and CH4:CO2 emission estimates use the
 S("We report the following statistics for each inventory: the Spearman rank correlation", "For each inventory we report the Spearman rank correlation", "S7.1 list")
 S("Across flights the association is weak and not significant (Figure S14). At transect level it is absent (Figure S15).",
   "We tested whether the fossil fraction increases with flow from the direction of the DJB gas field. Across flights the association is weak and not significant (Figure S14), and at transect level it is absent (Figure S15).", "S9 opening")
+S("We therefore keep the within-transect estimate as the measure of the urban source mix and report",
+  "We therefore keep the within-transect estimate as the primary estimate of the urban source mix and report", "S13.1 primary estimate (main 3.3.5 says neither estimator isolates the city's emissions)")
 S("emissions, for two reasons. One, the same ratio computed", "emissions. The same ratio computed", "S13.1 signpost")
 S("And two, on most flights the city", "Moreover, on most flights the city", "S13.1 signpost 2")
 
