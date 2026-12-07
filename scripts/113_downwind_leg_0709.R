@@ -16,7 +16,7 @@
 #
 # Out: <OUT_DIR>/downwind_leg_0709_passes.csv, downwind_leg_0709_fits.csv,
 #      downwind_leg_0709_stilt.csv, downwind_leg_0709_centroids.csv,
-#      figures/FigS_downwind_leg_0709.png (SI Figure S19), stilt_runs_downwind_0709/ (resume cache)
+#      figures/FigS_downwind_leg_0709.png (SI Figure S10), stilt_runs_downwind_0709/ (resume cache)
 # Run: Rscript scripts/113_downwind_leg_0709.R             (needs the HYSPLIT/HRRR set-up
 #      of script 64). With METHANE_DOWNWIND_NO_STILT=1 (as run_all.R sets it) only part 1 is
 #      computed and the stored STILT results (output folder, else results/) are reused for

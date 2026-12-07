@@ -146,12 +146,12 @@ csvchk <- list(
   list("background_aloft_sensitivity.csv", function(d) round(stats::median(d$fossil_pct_aloft, na.rm = TRUE)), 25, 0),
   list("arc_analyzer_comparison.csv",     function(d) round(d$int_g_over_a[d$region == "basin"], 3), 0.934, 0),
   list("background_grid_summary.csv",     function(d) c(d$median_fossil_pct[d$window_samples == 300 & d$percentile == 5], range(d$median_fossil_pct)), c(22, 19, 36), 0),
-  # what the per-transect intercepts leave out (script 112; main 3.2 and 4.1, SI S13.1)
+  # what the per-transect intercepts leave out (script 112; main 3.3.5 and 4.1, SI S5.1)
   list("fixed_background_estimators.csv",  function(d) sapply(c("p01flight", "p05urban", "aloft"), function(b) stats::median(d[[paste0("fossil_pooled_", b)]], na.rm = TRUE)), c(27, 27, 21.5), 0),
   list("fixed_background_estimators.csv",  function(d) sapply(c("p01flight", "p05urban", "aloft"), function(b) stats::median(d[[paste0("fossil_ratio_", b)]], na.rm = TRUE)), c(44, 39, 40), 0),
   list("fixed_background_estimators.csv",  function(d) sapply(c("p01flight", "p05urban", "aloft"), function(b) stats::median(d[[paste0("fossil_ratio_basin_", b)]], na.rm = TRUE)), c(42, 35, 31.5), 0),
   list("fixed_background_estimators.csv",  function(d) c(sum(d$fossil_ratio_p01flight >= 50), sum(d$dch4_downwind_minus_upwind < 0)), c(2, 7), 0),
-  # the 9 July transect east of the city (script 113; main 4.1, SI S13.2; STILT part rerun 4 Dec 2026 with the fixed seed)
+  # the 9 July transect east of the city (script 113; main 4.1, SI S5.2; STILT part rerun 4 Dec 2026 with the fixed seed)
   list("downwind_leg_0709_fits.csv",       function(d) unlist(d[d$level == "low" & grepl("^box", d$band), c("slope_york", "fossil_pct_slope", "ratio_zero_intercept", "fossil_pct_ratio", "r", "r_ch4_co")]), c(0.03812, 37, 0.05195, 51, 0.85, -0.2), 0),
   list("downwind_leg_0709_stilt.csv",      function(d) round(100 * c(stats::median(d$share_box[d$group == "low_box"]), stats::median(d$share_north[d$group == "low_box"]), stats::median(d$share_box[d$group == "high_box"]))), c(9, 34, 6), 0),
   list("downwind_leg_0709_stilt.csv",      function(d) round(100 * c(stats::median(d$foot_share_box[d$group == "low_box"]), range(d$foot_share_box[d$group == "low_box"]))), c(19, 4, 42), 0),
@@ -160,7 +160,7 @@ csvchk <- list(
   # (values from 4 Dec 2026 on: ethane time-aligned by ETHANE_LAG_S = -1 s, config.R)
   list("source_attribution_nei.csv",       function(d) c(d$E_total_t_hr, d$fossil_pct, d$flight_min_t_hr, d$flight_max_t_hr), c(12.6, 30, 8.7, 18.1), 0),
   list("upwind_downwind_transects.csv",    function(d) c(sum(d$n_upwind > 0), sum(d$n_downwind > 0), sum(d$bl_wind_ms < 4), sum(d$bl_wind_from_deg >= 10 & d$bl_wind_from_deg <= 70)), c(8, 1, 6, 7), 0),
-  # HRRR-STILT (script 64; all 112 receptors rerun 4 Dec 2026 with a fixed HYSPLIT seed, main 4.2-4.3, SI S9)
+  # HRRR-STILT (script 64; all 112 receptors rerun 4 Dec 2026 with a fixed HYSPLIT seed, main 4.2-4.3, SI S10)
   list("stilt_exposure_quantities.csv",    function(d) round(c(100 * d$value[d$quantity %in% c("median f_og_stilt (all legs)", "median f_djbcore_stilt", "median f_og_stilt with basin O&G x2")],
                                                               1000 * d$value[d$quantity %in% c("median predicted slope", "median observed slope", "v2: median predicted slope")])),
                                                                                                                     c(27, 43, 15, 41, 25, 48), 0),

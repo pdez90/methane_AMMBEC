@@ -53,16 +53,16 @@ the manuscript and SI; the mapping below is authoritative.
 | **Figure S7** | Fossil fraction and sample size vs the dCH4 plume gate | `34_enh_threshold_sensitivity.R` | `FigS10_enh_threshold.png` |
 | **Figure S8** | Rolling-background window and percentile sweep | `104_background_grid_sensitivity.R` | `FigS_background_grid.png` |
 | **Figure S9** | Ethane/methane time-alignment sensitivity | `69_ethane_lag_sensitivity.R` (self-contained; estimates its own lags with `R/plume_tracer.R`) | `FigS_lag_sensitivity.png` |
-| **Figure S10** | DJB basin ethane:methane per flight vs published Front Range values | `31_basin_ethane_trend.R` | `FigS8_basin_ethane_trend.png` |
-| **Figure S11** | Gridded EPA GHGI biogenic sources relative to the box and the DJB | `32_biogenic_source_map.R` | `FigS9_biogenic_sources.png` |
-| **Figure S12** | Cell-by-cell comparison with EPA GHGI and GRA2PES | `58_spatial_match.R` (cells from `57_gra2pes_cells.R`) | `FigS13_spatial_match.png` |
-| **Figure S13** | Aircraft slopes downwind of Carbon Mapper sources | `54_carbonmapper_encounters.R` (catalogue from `43`) | `FigS12_carbonmapper_encounters.png` |
-| **Figure S14** | Fossil fraction vs north-easterly flow, and wind roses | `90_flight_summary_windrose.R` (correlation from `19_wind_fossil.R`) | `FigS13_wind_fossil_rose.png` |
-| **Figure S15** | Transect slope vs upwind direction and GHGI exposure | `53_wind_source_exposure.R` | `FigS11_wind_exposure.png` |
-| **Figure S16** | HRRR-STILT footprints of the urban transects | `64_stilt_djb_exposure.R` | `FigS_stilt_exposure.png` |
-| **Figure S17** | Per-flight urban sampling maps | `20_basemap_figures.R` | `SI_perflight_maps.png` |
-| **Figure S18** | Transect rates downwind of the v2.0beta waste hotspots | `59_v2_pointsource_constraint.R` | `FigS14_v2_pointsource.png` |
-| **Figure S19** | The 9 July transect east of the box, with HRRR-STILT | `113_downwind_leg_0709.R` | `FigS_downwind_leg_0709.png` |
+| **Figure S10** | The 9 July transect east of the box, with HRRR-STILT | `113_downwind_leg_0709.R` | `FigS_downwind_leg_0709.png` |
+| **Figure S11** | DJB basin ethane:methane per flight vs published Front Range values | `31_basin_ethane_trend.R` | `FigS8_basin_ethane_trend.png` |
+| **Figure S12** | Gridded EPA GHGI biogenic sources relative to the box and the DJB | `32_biogenic_source_map.R` | `FigS9_biogenic_sources.png` |
+| **Figure S13** | Cell-by-cell comparison with EPA GHGI and GRA2PES | `58_spatial_match.R` (cells from `57_gra2pes_cells.R`) | `FigS13_spatial_match.png` |
+| **Figure S14** | Aircraft slopes downwind of Carbon Mapper sources | `54_carbonmapper_encounters.R` (catalogue from `43`) | `FigS12_carbonmapper_encounters.png` |
+| **Figure S15** | Fossil fraction vs north-easterly flow, and wind roses | `90_flight_summary_windrose.R` (correlation from `19_wind_fossil.R`) | `FigS13_wind_fossil_rose.png` |
+| **Figure S16** | Transect slope vs upwind direction and GHGI exposure | `53_wind_source_exposure.R` | `FigS11_wind_exposure.png` |
+| **Figure S17** | HRRR-STILT footprints of the urban transects | `64_stilt_djb_exposure.R` | `FigS_stilt_exposure.png` |
+| **Figure S18** | Per-flight urban sampling maps | `20_basemap_figures.R` | `SI_perflight_maps.png` |
+| **Figure S19** | Transect rates downwind of the v2.0beta waste hotspots | `59_v2_pointsource_constraint.R` | `FigS14_v2_pointsource.png` |
 
 There is **no closed-loop flight map**. No AMMBEC flight closes a valid box loop
 (`13_closeloop_diagnostic.R`), so the manuscript reports no closed-loop flux and
@@ -93,15 +93,15 @@ four, so no curtain number can be quoted without the geometry that justifies it.
 | Fossil fraction vs north-easterly flow | r = 0.45, p = 0.23, n = 9 | `19` | `wind_fossil.csv` |
 | Gridded EPA GHGI over the box | 2.8 t/h total, 61% of fossil plus biogenic | `14` | `inventory_comparison.csv` |
 | Inventory-proportional allocation | 6.7 t/h total, 2.0 fossil and 4.7 biogenic (30% fossil) | `23` | `source_attribution.csv` |
-| Facility-separation scan (Suncor / Metro Water Recovery) | 8 of 8 flights separable (6 of 8 with the rolling background, SI S12) | `24` | `facility_separation_scan.csv`, `facility_separation_scan_rolling.csv` |
+| Facility-separation scan (Suncor / Metro Water Recovery) | 8 of 8 flights separable (6 of 8 with the rolling background, SI S13) | `24` | `facility_separation_scan.csv`, `facility_separation_scan_rolling.csv` |
 | Background along the continuous flight record (SI S4) | median 23%; the four CH4:CO flights keep r >= 0.7 (4.9 to 8.8 t/h) | `85` | `background_mode_sensitivity.csv` |
 | Background from air above the boundary layer (SI S4) | eight flights: median 18% to 25% (29% with the 5th percentile) | `100` | `background_aloft_sensitivity.csv` |
 | Rolling-background sweep (SI S4, Figure S8) | median 19 to 36% over 45 settings | `104` | `background_grid_summary.csv` |
-| Fixed-background estimators (SI S13.1) | pooled 21.5 to 27%; zero-intercept ratio 39 to 44% (basin 31.5 to 42%) | `112` | `fixed_background_estimators.csv` |
+| Fixed-background estimators (SI S5.1) | pooled 21.5 to 27%; zero-intercept ratio 39 to 44% (basin 31.5 to 42%) | `112` | `fixed_background_estimators.csv` |
 | Estimator comparison, OLS vs RMA vs York | per flight | `29` | `regression_comparison.csv` |
 | DJB basin ethane:methane, 2024 | screened median 0.032 (four flights) | `31` | `basin_ethane_methane.csv`, `basin_summary.csv`, `basin_implied_source_ratio.csv` |
-| HRRR-STILT footprints (SI S9) | basin oil and gas a median 27% of the predicted enhancement (43% if doubled); rho = -0.21 with the transect slope | `64` | `stilt_exposure_summary.csv`, `stilt_exposure_quantities.csv` |
-| Downwind of the v2.0beta waste hotspots (SI S11) | DADS 0.06 t/h biogenic; Metro Water Recovery cell 0.54 t/h (1.39 times v2.0beta) | `59` | `v2_pointsource_summary.csv`, `v2_pointsource_encounters.csv` |
+| HRRR-STILT footprints (SI S10) | basin oil and gas a median 27% of the predicted enhancement (43% if doubled); rho = -0.21 with the transect slope | `64` | `stilt_exposure_summary.csv`, `stilt_exposure_quantities.csv` |
+| Downwind of the v2.0beta waste hotspots (SI S12) | DADS 0.06 t/h biogenic; Metro Water Recovery cell 0.54 t/h (1.39 times v2.0beta) | `59` | `v2_pointsource_summary.csv`, `v2_pointsource_encounters.csv` |
 | Denver curtain mass balance, feasibility | 48 screens, none meets all four conditions | `33` | `denver_curtain_screen.csv`, `denver_curtain_verdict.csv` |
 | Plume-gate sensitivity, fixed six-flight panel | median 23 to 32%, 23% at 20 ppb | `34` | `enh_threshold_balanced.csv` |
 | Plume-gate sweep, all evaluable flights (not comparable across gates) | per gate | `34` | `enh_threshold_summary.csv`, `enh_threshold_sensitivity.csv` |
@@ -172,8 +172,8 @@ folder into `results/`, so the committed copies match the manuscript.
 
 - **Run by hand, outputs consumed by run_all stages.** 43 (Carbon Mapper catalogue snapshot,
   read by 44 and 54), 57 (GRA2PES v1.1/v2.0beta per-cell sums, read by 58, 59 and 23),
-  64 (HRRR-STILT exposure, Figure S15; needs the HRRR archive), 66 and 69 (ethane/methane
-  lag and precision sensitivity, Figure S8). Re-run them before `refresh_results.sh` if their
+  64 (HRRR-STILT exposure, Figure S17; needs the HRRR archive), 66 and 69 (ethane/methane
+  lag and precision sensitivity, Figure S9). Re-run them before `refresh_results.sh` if their
   inputs change; otherwise `results/` keeps their last outputs.
 
 - **05 (curtain flux) and 09 (summary merging those fluxes).** No flight supports
@@ -517,3 +517,26 @@ mixing-height term and do not change.
   95th percentile and maximum enhancement per bin). Script 26 maps the 95th-percentile enhancement of
   those bins as the enhancement along the drives, and script 86 builds the app's `cdphe_hotspots.csv`
   from the same file. The per-survey statistics and the trend fit are unchanged.
+
+### 7 December 2026: Section 3 reorganized; SI section S13 moved to S5
+
+Main-text section 3 was reorganized: the sensitivity tests moved from 3.2 into numbered subsections of 3.3
+(3.3.1 regression and uncertainty, 3.3.2 choice of endmember, 3.3.3 endmember sensitivity, 3.3.4 sample
+selection and background, 3.3.5 estimator and regional transport). SI sections S3 and S4 gained subsections
+(S3.1 to S3.6; S4.1 threshold, S4.2 background, S4.3 instrument timing, which was S4.1).
+
+The SI section on sampling inside the city (fixed-background estimators and the 9 July transect) moved from
+S13 to S5, to follow S4. Numbers in the sections above this one are the current ones; the dated entries
+between 8 October and 4 December use the numbering of their date. Old to new:
+
+| | Old | New |
+|---|---|---|
+| Sections | S13 (S13.1, S13.2) | S5 (S5.1, S5.2) |
+| | S5 to S12 | S6 to S13 |
+| Figures | S19 | S10 |
+| | S10 to S18 | S11 to S19 |
+| Tables | S12 | S5 |
+| | S5 to S11 | S6 to S12 |
+
+All of this is done by `scripts/121_time_alignment_edits.py` (blocks `rebuild_range`, `si_structure`,
+`si_move_s13`, `renumber`, `bold_refs`); no analysis script or result file changed.

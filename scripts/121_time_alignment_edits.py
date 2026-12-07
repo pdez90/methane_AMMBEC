@@ -1119,6 +1119,62 @@ for i, r in enumerate(FBT, start=1):
     check(f"Table S12 row {i}", t12.rows[i].cells[0].text.strip(), vals[0])
     for j in range(1, 5): O.set_cell(t12.rows[i].cells[j], vals[j])
 
+# ---- 7 Dec (later): SI section S13 (estimators with one fixed background; the 9 July transect) moved to follow S4, because main-text
+# section 3.3.5 cites it straight after S3 and S4. It becomes S5; the old S5 to S12 become S6 to S13. Its Figure S19 becomes Figure S10
+# (old S10 to S18 become S11 to S19) and its Table S12 becomes Table S5 (old S5 to S11 become S6 to S12). Every reference in the main
+# text and the SI is renumbered here in one pass, after all other edits, so the text above keeps the numbers it was written with.
+SECMAP = {13: 5, **{k: k + 1 for k in range(5, 13)}}
+FIGMAP = {19: 10, **{k: k + 1 for k in range(10, 19)}}
+TABMAP = {12: 5, **{k: k + 1 for k in range(5, 12)}}
+def si_move_s13(d):
+    body = d.element.body; kids = list(body)
+    def at(text, exact=True):
+        h = [k for k in kids if k.tag == qn("w:p") and (_etext(k).strip() == text if exact else _etext(k).strip().startswith(text))]
+        if len(h) != 1: sys.exit(f"SI move: heading found {len(h)}x: {text!r}")
+        return h[0]
+    a = at("S13. Sampling inside the city: what the per-transect intercepts leave out"); b = at("References"); dest = at("S5. DJB basin ethane-to-methane ratio in 2024")
+    block = kids[kids.index(a):kids.index(b)]
+    if not _etext(block[-1]).startswith("Figure S19:") or not _etext(dest.getprevious()).startswith("Figure S9:"): sys.exit("SI move: block boundaries not as expected")
+    for e in block: body.remove(e)
+    for e in block: dest.addprevious(e)
+RN_NUM = r"S?\d+(?:\.\d+)*[A-Za-z]?"
+RN_REF = re.compile(r"\b(?P<w>[Ss]ections?|Figures?|Tables?)\s+(?P<body>%s(?:\s*[-–]\s*%s)?(?:(?:,\s*(?:and\s+)?|\s+and\s+)%s(?:\s*[-–]\s*%s)?)*)" % ((RN_NUM,) * 4))
+def renumber(d, label):
+    n = {"section": 0, "Figure": 0, "Table": 0}; maps = {"section": SECMAP, "Figure": FIGMAP, "Table": TABMAP}
+    for p in L.all_paragraphs(d):
+        text = tc_text(p); sn = str(p.style.name) if p.style is not None else ""
+        if sn.startswith("Heading") and text.strip() == "References": break
+        jobs = {}                                             # position of the digits -> (old digits, new digits, kind)
+        def want(pos, digits, kind):
+            new = maps[kind].get(int(digits))
+            if new is not None: jobs[pos] = (digits, str(new), kind)
+        if sn.startswith("Heading"):
+            m_ = re.match(r"\s*S(\d+)", text)
+            if m_: want(m_.start(1), m_.group(1), "section")
+        for m_ in RN_REF.finditer(text):
+            if re.match(r"\s+of\s+[A-Z]", text[m_.end():]): continue
+            kind = "section" if m_.group("w").lower().startswith("section") else m_.group("w")[:6].rstrip("s") if m_.group("w").startswith("Figure") else "Table"
+            for x in re.finditer(r"\bS(\d+)", m_.group("body")): want(m_.start("body") + x.start(1), x.group(1), kind)
+        covered = [False] * len(text)
+        for m_ in RN_REF.finditer(text):
+            for k in range(m_.start(), m_.end()): covered[k] = True
+        for x in re.finditer(r"\bS(\d+)((?:\.\d+)*)", text):
+            if covered[x.start()] or (sn.startswith("Heading") and not text[:x.start()].strip()): continue
+            if x.group(2): want(x.start(1), x.group(1), "section")          # a bare S5.1 is a section
+            else: sys.exit(f"{label}: a bare SI number that is not a section, Figure or Table reference: {text[max(0, x.start() - 40):x.end() + 20]!r}")
+        for pos in sorted(jobs, reverse=True):
+            old, new, kind = jobs[pos]
+            if text[pos:pos + len(old)] != old: sys.exit(f"{label}: renumbering lost its place")
+            _replace_once(p, old, new, label + " renumber", at=pos); n[kind] += 1
+    print(f"  {label}: renumbered {n['section']} section, {n['Figure']} Figure and {n['Table']} Table numbers")
+si_move_s13(si)
+renumber(main, "main"); renumber(si, "SI")
+def _order(d, pat):
+    return [int(m_.group(1)) for p in d.paragraphs for m_ in [re.match(pat, p.text.strip())] if m_]
+check("SI sections in order", _order(si, r"S(\d+)\. "), list(range(1, 14)))
+check("SI figures in order", _order(si, r"Figure S(\d+):"), list(range(1, 20)))
+check("SI tables in order", _order(si, r"Table S(\d+):"), list(range(1, 13)))
+
 # ---- finish: chemistry subscripts, figures ----------------------------------------------------------------
 for d in (main, si):
     ps = L.all_paragraphs(d); L.subscript_chem(ps); L.exponent_fix(ps)
@@ -1143,5 +1199,6 @@ SIF = {2: "FigS4_mobile_plumes", 4: "FigS5_beta_sensitivity", 5: "FigS3b_two_end
        8: "FigS_background_grid", 9: "FigS_lag_sensitivity", 10: "FigS8_basin_ethane_trend", 12: "FigS13_spatial_match",
        13: "FigS12_carbonmapper_encounters", 14: "FigS13_wind_fossil_rose", 15: "FigS11_wind_exposure", 16: "FigS_stilt_exposure",
        17: "SI_perflight_maps", 18: "FigS14_v2_pointsource", 19: "FigS_downwind_leg_0709"}
+SIF = {FIGMAP.get(k, k): v for k, v in SIF.items()}      # the keys above are the figure numbers before section S13 moved
 O.swap_figures(a.si_out, {sm[k - 1]: F / f"{v}.png" for k, v in SIF.items()}, set(), "SI Figures")
 print("wrote", a.main_out, "and", a.si_out)

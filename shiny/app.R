@@ -163,7 +163,7 @@ ui <- page_navbar(
             h6("The regional reference values, 0.081 to 0.110 (the presets marked 'regional reference')"),
             tags$ul(
               tags$li(strong("0.0813, production-area ground ratio (AMMBEC 2024).")," The NOAA ARL car measured this ratio at ground level in DJB production areas during the campaign. It is an ambient enhancement ratio, and biogenic methane mixed into that air can only lower it, so it is a lower bound on the basin source composition."),
-              tags$li(strong("about 0.10, 2021 basin mass balance (Daley et al.)."), " The 2021 aircraft mass balance over the basin found this ratio of ethane to oil-and-gas methane emissions. A basin-wide emission ratio built independently from operator inventories and engine-stack measurements gives the same value (SI section S5)."),
+              tags$li(strong("about 0.10, 2021 basin mass balance (Daley et al.)."), " The 2021 aircraft mass balance over the basin found this ratio of ethane to oil-and-gas methane emissions. A basin-wide emission ratio built independently from operator inventories and engine-stack measurements gives the same value (SI section S6)."),
               tags$li(strong("0.102, adopted."), " Kille et al. compiled four published Colorado Front Range atmospheric values (0.102 to 0.187), and 0.102 is the lowest. The other three appear as the 'historical / published' presets. The paper adopts 0.102 because it lies inside the regional range above. Because β is a divisor, a low β gives a high fossil fraction, so choosing the low end of the published values errs toward fossil methane."),
               tags$li(strong("0.110, gas delivered to Denver (PSCo, June-July 2024)."), " The utility's monthly gas-quality reports for its Denver zone give 9.1-9.2 mol% ethane against about 83 mol% methane (0.095-0.141 over 2023-2025, and 0.147 in 2018, the 'historical' preset). Denver's delivered gas is much richer in ethane than the pipeline gas of East Coast cities.")),
             h6("Why the result is read across the range rather than at one value"),
@@ -320,7 +320,7 @@ ui <- page_navbar(
         selectInput("inv", "Inventory", choices = c("EPA gridded GHGI 2020 (0.1°)" = "epa", "GRA2PES v2.0beta (4 km, Jul 2023)" = "g20")),
         radioButtons("inv_metric", "Show", choices = c("fossil fraction" = "ff", "total CH4 (t/h per cell)" = "tot", "total CH4 (kg/h per km²)" = "dens")),
         sliderInput("beta_inv", "β for the aircraft cells", 0.03, 0.20, 0.102, 0.0001),
-        tags$small(class = "text-muted", "Aircraft cells are the 0.02° cells with at least 12 in-plume boundary-layer samples spanning 50 ppb, colored by their local slope divided by β (Figure S12). Each aircraft sample integrates emissions carried from upwind, so a cell-by-cell match describes the data but does not test the inventory. ",
+        tags$small(class = "text-muted", "Aircraft cells are the 0.02° cells with at least 12 in-plume boundary-layer samples spanning 50 ppb, colored by their local slope divided by β (Figure S13). Each aircraft sample integrates emissions carried from upwind, so a cell-by-cell match describes the data but does not test the inventory. ",
                    "Fossil fraction is fossil / (fossil + biogenic). For GRA2PES, fossil is oil and gas plus post-meter, and biogenic is waste plus agriculture. ",
                    "Both inventories appear as gridded and unscaled. An EPA cell (0.1°, about 8.5 × 11 km) covers roughly six times the area of a GRA2PES cell (4 × 4 km), so compare them per km² rather than per cell. ",
                    "The EPA 2020 NEI is a county-level CO inventory, not a methane inventory. It appears only as the CO-anchor sensitivity on the Endmember tab.")),
@@ -388,7 +388,7 @@ ui <- page_navbar(
             tags$li(strong("Convolution."), " The script multiplies the footprint of each particle step by the inventory flux of the cell it is in: the 0.1° EPA gridded GHGI (2020 Express Extension) by source class (basin-type oil and gas, distribution and post-meter, waste, livestock, other) and the GRA2PES v2.0beta July 2023 weekday methane (4-km cells on a 0.02° grid). ",
                     "Summing over particles and steps gives the inventory-predicted enhancement of each class at the receptor, the basin oil-and-gas share, and a predicted ethane:methane slope (0.102 for oil and gas, 0.110 for distribution and post-meter gas). The script then averages the receptors to the transect."),
             tags$li(strong("What is compared."), " The upper cards compare the observed transect slope with the predicted basin share and the predicted slope (Spearman), and the observed with the predicted enhancement as a transport check. The predicted enhancement has no background of its own, whereas the observed one is relative to the rolling background, so the observed-to-predicted ratios are not emission scalings.")),
-          p("Outputs: stilt_exposure_receptors.csv, stilt_exposure_legs.csv and stilt_exposure_summary.csv (script 64), stilt_particles.csv.gz and stilt_centroids.csv for this animation (script 107), and figures/stilt_particles_*.gif (script 108). Paper: SI section S9 and Figure S16."))))),
+          p("Outputs: stilt_exposure_receptors.csv, stilt_exposure_legs.csv and stilt_exposure_summary.csv (script 64), stilt_particles.csv.gz and stilt_centroids.csv for this animation (script 107), and figures/stilt_particles_*.gif (script 108). Paper: SI section S10 and Figure S17."))))),
 
   nav_spacer(),
   nav_item(a("Code and data", href = "https://github.com/pdez90/methane_AMMBEC", target = "_blank"))
@@ -874,7 +874,7 @@ server <- function(input, output, session) {
     s <- ST; validate(need(!is.null(s) && nrow(s) > 0, "no STILT results"))
     d <- data.frame(obs = s$slope, pred = s$slope_pred, inv = "EPA gridded GHGI", high = s$high_leg)
     if ("slope_pred_v2" %in% names(s)) d <- rbind(d, data.frame(obs = s$slope, pred = s$slope_pred_v2, inv = "GRA2PES v2.0beta", high = s$high_leg))
-    lim <- c(-0.05, 0.15)                     # as in Figure S15d: weakly correlated transects lie far off scale
+    lim <- c(-0.05, 0.15)                     # as in Figure S17d: weakly correlated transects lie far off scale
     d$off <- d$obs < lim[1] | d$obs > lim[2]; d$obs <- pmin(pmax(d$obs, lim[1]), lim[2])
     ggplot(d, aes(pred, obs, colour = inv, shape = high)) + geom_abline(linetype = "22", colour = COL$ink2) +
       geom_hline(yintercept = median(s$slope, na.rm = TRUE), linetype = "13", colour = COL$ink2) +

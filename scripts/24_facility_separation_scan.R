@@ -23,7 +23,7 @@
 #      <OUT_DIR>/facility_sector_fits.csv        (sector fits for separable flights)
 # Run: Rscript scripts/24_facility_separation_scan.R
 #      METHANE_FACSCAN_BG=rolling Rscript scripts/24_facility_separation_scan.R
-#        -> the SI S12 sensitivity: the 5-min rolling background of R/enhancements.R
+#        -> the SI S13 sensitivity: the 5-min rolling background of R/enhancements.R
 #           along the flight record instead of the flight-wide 5th percentile; writes
 #           facility_separation_scan_rolling.csv and facility_sector_fits_rolling.csv
 # -----------------------------------------------------------------------------
@@ -87,7 +87,7 @@ for (p in list_flights(DATA_DIR)) {
   # Background: by default one flight-wide 5th percentile, which only serves to locate
   # plume samples near the complex (the ratio fits use the sector samples' enhancements
   # above it). With METHANE_FACSCAN_BG=rolling the 300-sample rolling percentile of the
-  # rest of the paper is used instead (SI S12 sensitivity).
+  # rest of the paper is used instead (SI S13 sensitivity).
   if (BG_MODE == "rolling") {
     ch4bg <- rolling_baseline(d$CH4_ppb); c2bg <- rolling_baseline(d$C2H6_ppb)
   } else {
