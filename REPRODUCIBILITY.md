@@ -540,3 +540,10 @@ between 8 October and 4 December use the numbering of their date. Old to new:
 
 All of this is done by `scripts/121_time_alignment_edits.py` (blocks `rebuild_range`, `si_structure`,
 `si_move_s13`, `renumber`, `bold_refs`); no analysis script or result file changed.
+
+The explorer has a new **Sensitivity** page (`shiny/R/sensitivity.R`): one chart with the campaign-median
+fossil fraction under every sensitivity test (endmember, time shift, methane threshold, data-selection
+filters, the background definitions, and the two estimators with a fixed background), followed by a
+panel on each test. Two panels contain simulated drawings, labelled as illustrations. All of the paper's
+numbers on the page are computed at start-up from the files in `shiny/data/`; `scripts/86_shiny_export.R`
+now also copies `fixed_background_estimators.csv` there. `shiny/manifest.json` lists the two new files.

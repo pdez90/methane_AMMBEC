@@ -1012,6 +1012,65 @@ S("We therefore keep the within-transect estimate as the measure of the urban so
 S("emissions, for two reasons. One, the same ratio computed", "emissions. The same ratio computed", "S13.1 signpost")
 S("And two, on most flights the city", "Moreover, on most flights the city", "S13.1 signpost 2")
 
+# ---- 7 Dec (later): line-by-line reread of SI sections S1, S2.1 and (old numbering) S5 to S12
+def SREG(pattern, repl, label):
+    hits = [m_ for p in L.all_paragraphs(si) for m_ in re.finditer(pattern, tc_text(p))]
+    if len(hits) != 1: sys.exit(f"SI {label}: pattern found {len(hits)}x, expected 1")
+    ED(si, hits[0].group(0), hits[0].expand(repl), "SI " + label)
+def si_split_before(d, start, label):
+    """Start a new body paragraph at the sentence beginning `start` (the text before it stays where it is)."""
+    from docx_tc import _atoms
+    ps = [p for p in d.paragraphs if start in tc_text(p)]
+    if len(ps) != 1 or tc_text(ps[0]).count(start) != 1: sys.exit(f"SI {label}: split anchor not unique")
+    p = ps[0]; i = tc_text(p).find(start); pos = 0; cut = None
+    for t, r in _atoms(p):
+        s = t.text or ""
+        if pos <= i < pos + len(s):
+            if r.getparent() is not p._p: sys.exit(f"SI {label}: split point is inside a citation")
+            k = i - pos
+            if k > 0:
+                r2 = copy.deepcopy(r); r.addnext(r2)
+                for el, txt in ((t, s[:k]), (r2.find(qn("w:t")), s[k:])):
+                    el.text = txt; el.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+                cut = r2
+            else: cut = r
+            break
+        pos += len(s)
+    if cut is None: sys.exit(f"SI {label}: split point not found")
+    tail = [cut] + list(cut.itersiblings())
+    body_tmpl = next(q for q in d.paragraphs if q.text.startswith("Table S6 lists, for every flight"))._p
+    blank_tmpl = next(q for q in d.paragraphs if not q.text.strip() and q._p.find(".//" + qn("w:drawing")) is None and not _has_math(q._p))._p
+    newp = copy.deepcopy(body_tmpl)
+    for ch in list(newp):
+        if ch.tag != qn("w:pPr"): newp.remove(ch)
+    blank = copy.deepcopy(blank_tmpl)
+    p._p.addnext(blank); blank.addnext(newp)
+    for e in tail: newp.append(e)
+    prev = [x for x in p._p.iter(qn("w:t"))]
+    if prev and prev[-1].text: prev[-1].text = prev[-1].text.rstrip()
+    first = next(newp.iter(qn("w:t"))); first.text = (first.text or "").lstrip()
+S(" The typeset equations for the density, the loop integral, and the mixing height are in the accompanying equations reference.", "", "S1.1.1 no such reference exists")
+S("More information is provided in deSouza et al., (2026).", "More information is provided in deSouza et al. (2026).", "S2.1 comma")
+SREG(r"Note also that one of the region(.)s largest", r"One of the region\1s largest", "S2.1 note")
+S("Instead, we use them to simply document persistent", "Instead, we use them simply to document persistent", "S2.1 word order")
+BE = rd("basin_ethane_methane.csv")
+check("S5 basin screen outcomes (pass, negative, one transect, low r)",
+      (sum(r["usable"] == "TRUE" for r in BE), sum(float(r["basin_ratio"]) < 0 for r in BE),
+       sum(r["usable"] != "TRUE" and float(r["basin_ratio"]) > 0 and float(r["r"]) >= 0.5 and int(r["n_legs_used"]) < 2 for r in BE),
+       sum(float(r["basin_ratio"]) > 0 and float(r["r"]) < 0.5 for r in BE)), (4, 4, 2, 12))
+S(" Four of the 22 flights yield negative slopes and are excluded on that basis.", "", "S5 screen outcomes 1")
+S("fail the transect-count criterion.", "fail the transect-count criterion; four flights yield negative slopes, and the other twelve fall below the correlation criterion.", "S5 screen outcomes 2")
+SREG(r"The cone uses the aircraft(.)s own wind and a fixed geometry\.", r"The upwind-exposure score is a wind cone: it uses the aircraft\1s own wind and a fixed geometry.", "S9 cone")
+S("We read the transport analysis as bounding the basin contribution in aggregate, at roughly 27 to 43% of the urban enhancement in the EPA inventory,",
+  "We read the transport analysis as placing the basin contribution in aggregate at roughly 27 to 43% of the urban enhancement predicted with the EPA inventory,", "S9 not a bound")
+S("Two cautions apply. The rate scales with the mixing height", "The rate scales with the mixing height", "S11 signpost")
+S(" The third cell contains the Metro Water Recovery plant and so represents it.", "", "S11 repeat")
+SREG(r"places in its cell: the v2\.0beta waste total is high, and its split between the landfills and the wastewater plant appears to be the reverse of what the aircraft, and Carbon Mapper(.)s persistence-weighted landfill rates \(Table S9\), indicate\.",
+     r"places in its cell. Together with Carbon Mapper\1s persistence-weighted landfill rates (Table S9), this suggests that v2.0beta may overestimate total waste emissions and assign too large a share of them to the landfills relative to the wastewater plant.",
+     "S11 claim as strong as main 4.3, no stronger")
+si_split_before(si, "Flights that fail any criterion are marked as not usable in Table 1;", "S6 list item 4 ends with its rationale")
+si_split_before(si, "The CO anchor of each emission is the GRA2PES v1.1 box CO", "S6 CO anchor paragraph")
+
 # references to SI sections S3 and S4 now name the subsection
 M("applies an in-boundary-layer filter (section S3)", "applies an in-boundary-layer filter (section S3.1)", "2.4 S3.1")
 M("yield widely differing slopes (section S3).", "yield widely differing slopes (section S3.5).", "4.1 S3.5 a")

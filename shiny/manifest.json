@@ -1708,7 +1708,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "935ef70efea4700b8d21e019f3d743d3"
+      "checksum": "9165e17586d5c8a409b07552692b3d7f"
     },
     "data/airborne_blh_flights.csv": {
       "checksum": "0ad3d11379d8187e532502c67680a959"
@@ -1805,6 +1805,9 @@
     },
     "data/enh_threshold_sensitivity.csv": {
       "checksum": "7a1dbb5923eb029154f9749c05b9bf7a"
+    },
+    "data/fixed_background_estimators.csv": {
+      "checksum": "1f82b1b476dff97d852eb0aa647932e8"
     },
     "data/epa_cells.csv": {
       "checksum": "dad130f3265e2011bc402e454098a3b3"
@@ -2066,6 +2069,9 @@
     },
     "R/helpers.R": {
       "checksum": "e0eb0138f006005041be282f142dc586"
+    },
+    "R/sensitivity.R": {
+      "checksum": "ac707f3aec7620f54444a70508064574"
     },
     "README.md": {
       "checksum": "3da5027148e7e9e2190d82c3e1ffce26"

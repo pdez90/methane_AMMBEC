@@ -36,6 +36,7 @@ ICI  <- rd("icartt_index.csv"); ICV <- rd("icartt_variables.csv"); IC10 <- rd("i
 HAVE_IC <- !is.null(ICI) && !is.null(IC10)
 BLA  <- rd("blh_airborne_track.csv"); BLG <- rd("blh_ground_days.csv"); ABF <- rd("airborne_blh_flights.csv")   # script 111
 TVB  <- rd("transects_vs_blh.csv"); QC <- rd("qc_robustness.csv"); FSUM <- rd("flight_summary.csv")
+LAG  <- rd("lag_sensitivity_summary.csv"); ETH <- rd("enh_threshold_sensitivity.csv"); FBE <- rd("fixed_background_estimators.csv")   # scripts 69, 34, 112 (Sensitivity page)
 HAVE_BLH <- !is.null(ABF) && !is.null(QC) && !is.null(IC10)
 STP  <- rd("stilt_particles.csv.gz"); STC <- rd("stilt_centroids.csv"); STR <- rd("stilt_exposure_receptors.csv")   # script 107 / 64
 HAVE_STP <- !is.null(STP) && !is.null(STC) && !is.null(STR) && !is.null(ST)
@@ -94,6 +95,7 @@ ui <- page_navbar(
           "Because β is the largest source of systematic uncertainty, the ", strong("Endmember"),
           " tab lets you set it, offers the literature and campaign values as presets, and shows how every flight responds."),
         tags$ul(
+          tags$li(strong("Sensitivity", .noWS = "after"), ": Every sensitivity test of the paper on one chart, with a short explanation of what each test changes and what it did to the result. Start here if the terms background, threshold, intercept or endmember are new."),
           tags$li(strong("Background", .noWS = "after"), ": How different background definitions affect the estimated fossil fraction for each flight and the campaign median. Options include varying the rolling window and percentile, using a constant background per flight, using air above the boundary layer, and applying the rolling window to the entire flight record. Each setting uses the paper's filtering and regression procedures."),
           tags$li(strong("Data", .noWS = "after"), ": Explore the structure of an archived ICARTT flight file, including its header, variables, a sample of 1 Hz measurements, and the full flight record at 10-second resolution. Links to the original data files are provided."),
           tags$li(strong("Mixing height", .noWS = "after"), ": Compare boundary-layer heights measured by airborne and ground-based lidar, examine the altitude of each urban transect relative to the boundary layer, and explore the sensitivity of results to boundary-layer filtering."),
@@ -126,6 +128,8 @@ ui <- page_navbar(
         tags$dt(class = "col-sm-3", "Within-transect fit"), tags$dd(class = "col-sm-9", "One York slope of ΔC2H6 on ΔCH4 over all gated samples of a flight, with a separate intercept for each transect. The enhancements are centered on each transect's mean, and transects with fewer than ten gated samples are dropped. This keeps differences between the transects' air masses from appearing as a slope (section 3.3)."),
         tags$dt(class = "col-sm-3", "Endmember β and fossil fraction"), tags$dd(class = "col-sm-9", "β is the ethane:methane ratio assumed for the fossil methane that reaches the aircraft. The fossil fraction is the fitted slope divided by β, limited to 0-100%. The paper adopts β = 0.102, and the Endmember tab varies it."),
         tags$dt(class = "col-sm-3", "Boundary layer, mixing height"), tags$dd(class = "col-sm-9", "The height of the daytime mixed layer, measured by the airborne lidar along the track, or by the ground lidar where no airborne retrieval exists. It enters only the sensitivity tests and the single-transect rates, not the enhancement-ratio results (Mixing height tab).")))),
+
+  sensitivity_panel(),      # R/sensitivity.R
 
   nav_panel("Endmember",
     intro("This page shows how the choice of ethane endmember, β, changes the fossil fraction. Move the slider or pick a reference value, and every flight, ",
@@ -396,6 +400,9 @@ ui <- page_navbar(
 
 ## ---- server ----------------------------------------------------------------------
 server <- function(input, output, session) {
+
+  sensitivity_server(input, output, session,   # R/sensitivity.R
+                     list(T1 = T1, LAG = LAG, ETH = ETH, QC = QC, BGM = BGM, BGS = BGS, BGA = BGA, FBE = FBE, BRK = BRK))
 
   ## endmember presets drive the slider
   observeEvent(input$beta_ref, {

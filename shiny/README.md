@@ -25,6 +25,9 @@ divided by β, and every other number is read from the CSVs the R pipeline wrote
 shiny/
   app.R            UI and server
   R/helpers.R      data loading, endmember arithmetic, shared plot pieces
+  R/sensitivity.R  the Sensitivity page: every sensitivity test on one chart, with an
+                   explanation of each (the drawings marked as illustrations are simulated;
+                   every number of the paper is computed from data/)
   data/            written by scripts/86_shiny_export.R (summary CSVs, 10-s tracks,
                    transect samples, EPA cells, binned CDPHE plume samples); ~13 MB
   manifest.json    written by rsconnect::writeManifest() for Posit Connect Cloud
